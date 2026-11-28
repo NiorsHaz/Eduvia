@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { auth, fetchMe, can } from './stores/auth';
 import { getToken } from './api';
+import { ensureLookups } from './stores/lookups';
 
 const routes = [
     { path: '/login', name: 'login', component: () => import('./views/Login.vue'), meta: { public: true } },
@@ -9,18 +10,33 @@ const routes = [
         component: () => import('./layout/AppLayout.vue'),
         children: [
             { path: '', name: 'dashboard', component: () => import('./views/Dashboard.vue'), meta: { permission: 'dashboard.view' } },
-            { path: 'students', name: 'students', component: () => import('./views/Students.vue'), meta: { permission: 'students.view' } },
-            { path: 'students/:id', name: 'student', component: () => import('./views/StudentDetail.vue'), meta: { permission: 'students.view' } },
+            { path: 'students', name: 'students', component: () => import('./views/Students.vue'), meta: { permission: 'students.view', lookups: ['classes', 'student-categories'] } },
+            { path: 'students/:id', name: 'student', component: () => import('./views/StudentDetail.vue'), meta: { permission: 'students.view', lookups: ['classes'] } },
             { path: 'guardians', name: 'guardians', component: () => import('./views/Guardians.vue'), meta: { permission: 'guardians.view' } },
             { path: 'staff', name: 'staff', component: () => import('./views/Staff.vue'), meta: { permission: 'staff.view' } },
             { path: 'structure', name: 'structure', component: () => import('./views/Structure.vue'), meta: { permission: 'academics.view' } },
-            { path: 'timetable', name: 'timetable', component: () => import('./views/Timetable.vue'), meta: { permission: 'timetable.view' } },
-            { path: 'attendance', name: 'attendance', component: () => import('./views/Attendance.vue'), meta: { permission: 'attendance.view' } },
-            { path: 'gradebook', name: 'gradebook', component: () => import('./views/Gradebook.vue'), meta: { permission: 'grading.view' } },
-            { path: 'results', name: 'results', component: () => import('./views/Results.vue'), meta: { permission: 'results.view' } },
-            { path: 'report-cards', name: 'reportcards', component: () => import('./views/ReportCards.vue'), meta: { permission: 'results.view' } },
-            { path: 'finance', name: 'finance', component: () => import('./views/Finance.vue'), meta: { permission: 'finance.view' } },
-            { path: 'settings', name: 'settings', component: () => import('./views/Settings.vue'), meta: { permission: 'settings.view' } },
+            {
+                path: 'timetable',
+                name: 'timetable',
+                component: () => import('./views/Timetable.vue'),
+                meta: { permission: 'timetable.view', lookups: ['classes', 'rooms', 'staff', 'subjects'] },
+            },
+            { path: 'attendance', name: 'attendance', component: () => import('./views/Attendance.vue'), meta: { permission: 'attendance.view', lookups: ['classes', 'terms'] } },
+            {
+                path: 'gradebook',
+                name: 'gradebook',
+                component: () => import('./views/Gradebook.vue'),
+                meta: { permission: 'grading.view', lookups: ['classes', 'terms', 'assessment-types'] },
+            },
+            { path: 'results', name: 'results', component: () => import('./views/Results.vue'), meta: { permission: 'results.view', lookups: ['classes', 'terms'] } },
+            { path: 'report-cards', name: 'reportcards', component: () => import('./views/ReportCards.vue'), meta: { permission: 'results.view', lookups: ['classes', 'terms'] } },
+            {
+                path: 'finance',
+                name: 'finance',
+                component: () => import('./views/Finance.vue'),
+                meta: { permission: 'finance.view', lookups: ['levels', 'fee-categories', 'payment-methods', 'discounts', 'expense-categories'] },
+            },
+            { path: 'settings', name: 'settings', component: () => import('./views/Settings.vue'), meta: { permission: 'settings.view', lookups: ['levels', 'subjects', 'grading-scales'] } },
             { path: 'users', name: 'users', component: () => import('./views/Users.vue'), meta: { permission: 'users.manage' } },
             { path: 'audit', name: 'audit', component: () => import('./views/Audit.vue'), meta: { permission: 'audit.view' } },
         ],
@@ -44,6 +60,10 @@ router.beforeEach(async (to) => {
     if (to.meta.permission && !can(to.meta.permission)) {
         return { name: 'dashboard' };
     }
+
+    // Load only the reference lists this screen declares (plus the year shown in the
+    // sidebar) instead of every list in the application on first paint.
+    await ensureLookups(['academic-years', ...(to.meta.lookups || [])]);
 
     return true;
 });

@@ -5,12 +5,14 @@ import Button from 'primevue/button';
 import ProgressBar from 'primevue/progressbar';
 import { api, firstError } from '../api';
 import { money, number, attendanceLabels } from '../lib/format';
+import { can } from '../stores/auth';
 import { useToast } from 'primevue/usetoast';
 
 const data = ref(null);
 const loading = ref(true);
 const toast = useToast();
 const router = useRouter();
+const canSeeFinance = computed(() => can('finance.view'));
 
 const attendance = computed(() => {
     const rows = data.value?.attendance_today || {};
@@ -48,7 +50,7 @@ onMounted(async () => {
             </div>
         </div>
 
-        <div class="grid cols-4">
+        <div class="grid" :class="canSeeFinance ? 'cols-4' : 'cols-3'">
             <div class="card">
                 <div class="stat-label">Élèves inscrits</div>
                 <div class="stat-value">{{ data?.counts?.students ?? '—' }}</div>
@@ -62,7 +64,7 @@ onMounted(async () => {
                     <span v-if="!attendance.total" class="muted">Aucun appel enregistré</span>
                 </div>
             </div>
-            <div class="card">
+            <div v-if="canSeeFinance" class="card">
                 <div class="stat-label">Reste à percevoir</div>
                 <div class="stat-value">{{ money(data?.finance?.outstanding) }}</div>
                 <ProgressBar :value="outstandingRatio" :showValue="false" style="height: 6px; margin-top: 10px" />
@@ -111,7 +113,7 @@ onMounted(async () => {
             </div>
         </div>
 
-        <div class="grid cols-3" style="margin-top: 14px">
+        <div class="grid" :class="canSeeFinance ? 'cols-3' : 'cols-2'" style="margin-top: 14px">
             <div class="card quick" @click="router.push({ name: 'gradebook' })">
                 <i class="pi pi-pencil"></i>
                 <div>
@@ -119,7 +121,7 @@ onMounted(async () => {
                     <div class="hint">Évaluations, verrouillage et validation par classe.</div>
                 </div>
             </div>
-            <div class="card quick" @click="router.push({ name: 'finance' })">
+            <div v-if="canSeeFinance" class="card quick" @click="router.push({ name: 'finance' })">
                 <i class="pi pi-wallet"></i>
                 <div>
                     <strong>Encaisser un paiement</strong>

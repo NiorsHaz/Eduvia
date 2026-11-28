@@ -36,7 +36,10 @@ class DashboardController extends Controller
             ->groupBy('attendance_records.status')
             ->pluck('total', 'status');
 
-        $finance = $yearId ? [
+        // School money is finance-only: staff without finance.view get no totals at all.
+        $canViewFinance = (bool) $request->user()?->can('finance.view');
+
+        $finance = ($yearId && $canViewFinance) ? [
             'billed' => (int) DB::table('charges')->where('academic_year_id', $yearId)->where('status', 'open')->sum('amount'),
             'collected' => (int) Payment::where('academic_year_id', $yearId)->where('status', 'verified')->sum('amount'),
             'collected_this_month' => (int) Payment::where('academic_year_id', $yearId)->where('status', 'verified')
@@ -44,16 +47,14 @@ class DashboardController extends Controller
             'pending_verification' => Payment::where('status', 'pending')->count(),
         ] : null;
 
-        $outstanding = $yearId ? (int) DB::table('charges as c')
-            ->where('c.academic_year_id', $yearId)
-            ->where('c.status', 'open')
-            ->selectRaw('(c.amount
-                + COALESCE((SELECT SUM(a.amount) FROM charge_adjustments a WHERE a.charge_id = c.id AND a.status = \'approved\'), 0)
-                - COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa WHERE pa.charge_id = c.id), 0)) as due')
-            ->get()->sum('due') : 0;
-
         if ($finance) {
-            $finance['outstanding'] = $outstanding;
+            $finance['outstanding'] = (int) DB::table('charges as c')
+                ->where('c.academic_year_id', $yearId)
+                ->where('c.status', 'open')
+                ->selectRaw('(c.amount
+                    + COALESCE((SELECT SUM(a.amount) FROM charge_adjustments a WHERE a.charge_id = c.id AND a.status = \'approved\'), 0)
+                    - COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa WHERE pa.charge_id = c.id), 0)) as due')
+                ->get()->sum('due');
         }
 
         $pendingValidation = Assessment::whereIn('status', ['open', 'submitted'])
@@ -66,6 +67,7 @@ class DashboardController extends Controller
         $pendingPromotions = $yearId
             ? AnnualResult::whereIn('decision', ['pending', 'council_review'])->whereNull('decided_at')->count()
             : 0;
+
 
         $recent = \Spatie\Activitylog\Models\Activity::with('causer')
             ->latest()->limit(8)->get()

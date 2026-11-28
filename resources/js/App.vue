@@ -2,7 +2,7 @@
 import { onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import Toast from 'primevue/toast';
-import { fetchMe, auth } from './stores/auth';
+import { auth } from './stores/auth';
 import { setToken } from './api';
 
 const router = useRouter();
@@ -13,7 +13,7 @@ function handleExpired() {
 }
 
 onMounted(() => {
-    fetchMe();
+    // The router guard resolves the session; fetching it here too doubled /auth/me.
     window.addEventListener('auth:expired', handleExpired);
 });
 
