@@ -26,6 +26,7 @@ use App\Models\PromotionRule;
 use App\Models\PromotionRuleSet;
 use App\Models\PromotionRuleSetLevel;
 use App\Models\Room;
+use App\Models\SchoolProfile;
 use App\Models\Staff;
 use App\Models\Student;
 use App\Models\StudentDiscount;
@@ -59,6 +60,22 @@ class SchoolSeeder extends Seeder
     public function run(): void
     {
         mt_srand(20261118);
+
+        SchoolProfile::create([
+            'legal_name' => config('school.name'),
+            'short_name' => config('school.name'),
+            'school_type' => 'private',
+            'education_levels' => 'Collège, Lycée',
+            'languages' => 'fr, en, mg',
+            'currency' => config('school.currency'),
+            'timezone' => config('school.timezone'),
+            'founded_on' => '1998-09-01',
+            'legal_identifier' => 'NIF 400-123-456',
+            'address' => config('school.address'),
+            'phone' => config('school.phone'),
+            'email' => config('school.email'),
+            'mission' => 'Former des élèves autonomes, bilingues et responsables.',
+        ]);
 
         $this->campus = Campus::create([
             'name' => config('school.name'),

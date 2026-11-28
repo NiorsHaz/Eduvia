@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import Button from 'primevue/button';
@@ -7,7 +7,8 @@ import InputText from 'primevue/inputtext';
 import Password from 'primevue/password';
 import Message from 'primevue/message';
 import { login } from '../stores/auth';
-import { loadLookups, resetLookups } from '../stores/lookups';
+import { resetLookups } from '../stores/lookups';
+import { school, schoolInitials, loadSchoolIdentity } from '../stores/school';
 import { firstError } from '../api';
 import { setLocale, locales } from '../i18n';
 
@@ -17,7 +18,10 @@ const identifier = ref('admin@school.mg');
 const password = ref('Password123!');
 const loading = ref(false);
 const error = ref('');
-const schoolName = ref('Lycée Horizon');
+
+onMounted(() => {
+    loadSchoolIdentity();
+});
 
 async function submit() {
     error.value = '';
@@ -25,7 +29,6 @@ async function submit() {
     try {
         resetLookups();
         await login(identifier.value, password.value);
-        await loadLookups();
         router.push({ name: 'dashboard' });
     } catch (e) {
         error.value = firstError(e);
@@ -44,9 +47,9 @@ function changeLocale(code) {
     <div class="login-shell">
         <div class="login-panel">
             <div class="brand">
-                <div class="brand-mark">LH</div>
+                <div class="brand-mark">{{ schoolInitials }}</div>
                 <div>
-                    <div class="brand-name">{{ schoolName }}</div>
+                    <div class="brand-name">{{ school.name || '—' }}</div>
                     <div class="brand-sub">{{ t('appName') }}</div>
                 </div>
             </div>

@@ -21,6 +21,7 @@ import { useToast } from 'primevue/usetoast';
 import { api, firstError } from '../api';
 import { can } from '../stores/auth';
 import { lookups, currentYear } from '../stores/lookups';
+import { hydrateSchool } from '../stores/school';
 import { number, humanize } from '../lib/format';
 
 const toast = useToast();
@@ -41,6 +42,15 @@ const newRule = ref({});
 const newSubjectRule = ref({});
 
 const scope = ref({ academic_year_id: currentYear()?.id || null, level_id: null });
+const profileForm = ref({});
+const savingProfile = ref(false);
+
+const schoolTypeOptions = [
+    { label: 'Privé', value: 'private' },
+    { label: 'Public', value: 'public' },
+    { label: 'Charter', value: 'charter' },
+    { label: 'International', value: 'international' },
+];
 
 const moduleLabels = {
     students: 'Élèves', attendance: 'Présences', grading: 'Notation', finance: 'Finances', reportcard: 'Bulletins',
@@ -75,6 +85,26 @@ const policyFields = [
         { label: 'Demi vers le haut', value: 'half_up' }, { label: 'Vers le bas', value: 'down' }, { label: 'Vers le haut', value: 'up' },
     ] },
 ];
+
+async function loadProfile() {
+    profileForm.value = await api.get('/school-profile');
+}
+
+async function saveProfile() {
+    if (!writable.value) return;
+
+    savingProfile.value = true;
+    try {
+        const saved = await api.put('/school-profile', profileForm.value);
+        // The sidebar and login screen follow the saved name immediately.
+        hydrateSchool({ name: saved.display_name, logo_path: saved.logo_path });
+        toast.add({ severity: 'success', summary: 'Identité enregistrée', life: 2000 });
+    } catch (e) {
+        toast.add({ severity: 'error', summary: 'Erreur', detail: firstError(e), life: 5000 });
+    } finally {
+        savingProfile.value = false;
+    }
+}
 
 async function loadRegistry() {
     const response = await api.get('/settings', { academic_year_id: scope.value.academic_year_id, level_id: scope.value.level_id });
@@ -258,7 +288,7 @@ async function deleteRule(rule) {
 const writable = computed(() => can('settings.manage'));
 
 onMounted(async () => {
-    await Promise.all([loadRegistry(), loadPolicies(), loadMetrics()]);
+    await Promise.all([loadRegistry(), loadPolicies(), loadMetrics(), loadProfile()]);
 });
 </script>
 
@@ -277,6 +307,7 @@ onMounted(async () => {
 
         <Tabs v-model:value="tab">
             <TabList>
+                <Tab value="identity">Identité</Tab>
                 <Tab value="general">Paramètres</Tab>
                 <Tab value="notation">Politiques de notation</Tab>
                 <Tab value="promotion">Promotion</Tab>
@@ -284,6 +315,78 @@ onMounted(async () => {
             </TabList>
 
             <TabPanels>
+                <TabPanel value="identity">
+                    <div class="card">
+                        <h3 class="section-title">Identité de l’établissement</h3>
+                        <p class="hint" style="margin-top: 0">
+                            Le nom saisi ici est utilisé dans la barre latérale, l’écran de connexion, les reçus et les bulletins.
+                        </p>
+
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="school-legal-name">Nom légal *</label>
+                                <InputText id="school-legal-name" v-model="profileForm.legal_name" :disabled="!writable" />
+                            </div>
+                            <div class="field">
+                                <label for="school-short-name">Nom affiché</label>
+                                <InputText id="school-short-name" v-model="profileForm.short_name" :disabled="!writable" />
+                            </div>
+                            <div class="field">
+                                <label for="school-type">Type d’établissement *</label>
+                                <Select inputId="school-type" v-model="profileForm.school_type" :options="schoolTypeOptions" optionLabel="label" optionValue="value" :disabled="!writable" />
+                            </div>
+                            <div class="field">
+                                <label for="school-levels">Niveaux</label>
+                                <InputText id="school-levels" v-model="profileForm.education_levels" placeholder="Collège, Lycée" :disabled="!writable" />
+                            </div>
+                            <div class="field">
+                                <label for="school-languages">Langues</label>
+                                <InputText id="school-languages" v-model="profileForm.languages" placeholder="fr, en, mg" :disabled="!writable" />
+                            </div>
+                            <div class="field">
+                                <label for="school-founded">Fondé le</label>
+                                <InputText id="school-founded" type="date" v-model="profileForm.founded_on" :disabled="!writable" />
+                            </div>
+                            <div class="field">
+                                <label for="school-legal-id">Identifiant légal</label>
+                                <InputText id="school-legal-id" v-model="profileForm.legal_identifier" :disabled="!writable" />
+                            </div>
+                            <div class="field">
+                                <label for="school-currency">Devise *</label>
+                                <InputText id="school-currency" v-model="profileForm.currency" maxlength="3" :disabled="!writable" />
+                            </div>
+                            <div class="field">
+                                <label for="school-timezone">Fuseau horaire *</label>
+                                <InputText id="school-timezone" v-model="profileForm.timezone" :disabled="!writable" />
+                            </div>
+                            <div class="field">
+                                <label for="school-phone">Téléphone</label>
+                                <InputText id="school-phone" v-model="profileForm.phone" :disabled="!writable" />
+                            </div>
+                            <div class="field">
+                                <label for="school-email">Email</label>
+                                <InputText id="school-email" type="email" v-model="profileForm.email" :disabled="!writable" />
+                            </div>
+                            <div class="field">
+                                <label for="school-website">Site web</label>
+                                <InputText id="school-website" v-model="profileForm.website" :disabled="!writable" />
+                            </div>
+                            <div class="field" style="grid-column: 1 / -1">
+                                <label for="school-address">Adresse</label>
+                                <InputText id="school-address" v-model="profileForm.address" :disabled="!writable" />
+                            </div>
+                            <div class="field" style="grid-column: 1 / -1">
+                                <label for="school-mission">Mission</label>
+                                <Textarea id="school-mission" v-model="profileForm.mission" rows="3" :disabled="!writable" />
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2" style="margin-top: 14px">
+                            <Button label="Enregistrer l’identité" icon="pi pi-save" :loading="savingProfile" :disabled="!writable" @click="saveProfile" />
+                        </div>
+                    </div>
+                </TabPanel>
+
                 <TabPanel value="general">
                     <div v-for="(definitions, module) in modules" :key="module" class="card" style="margin-bottom: 14px">
                         <h3 class="section-title">{{ moduleLabels[module] || module }}</h3>

@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\GuardianController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ReferenceController;
 use App\Http\Controllers\Api\ResultsController;
+use App\Http\Controllers\Api\SchoolProfileController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\Api\StudentController;
@@ -25,6 +26,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:20,1');
+
+    // Name and logo for the signed-out login screen — never the full profile.
+    Route::get('school-profile/public', [SchoolProfileController::class, 'publicIdentity'])->middleware('throttle:60,1');
 
     Route::middleware(['auth:sanctum', EnsureAccountIsActive::class, EnsurePasswordIsCurrent::class])->group(function () {
         Route::get('auth/me', [AuthController::class, 'me']);
@@ -145,6 +149,7 @@ Route::prefix('v1')->group(function () {
 
         // ---- Settings and configurable rules -----------------------------
         Route::middleware('permission:settings.view')->group(function () {
+            Route::get('school-profile', [SchoolProfileController::class, 'show']);
             Route::get('settings', [SettingsController::class, 'registry']);
             Route::get('grading-policies', [SettingsController::class, 'policies']);
             Route::get('grading-policies/{policy}', [SettingsController::class, 'showPolicy']);
@@ -153,6 +158,7 @@ Route::prefix('v1')->group(function () {
             Route::get('rule-metrics', [SettingsController::class, 'metrics']);
         });
         Route::middleware('permission:settings.manage')->group(function () {
+            Route::put('school-profile', [SchoolProfileController::class, 'update']);
             Route::put('settings', [SettingsController::class, 'updateSetting']);
             Route::post('grading-policies', [SettingsController::class, 'storePolicy']);
             Route::put('grading-policies/{policy}', [SettingsController::class, 'updatePolicy']);

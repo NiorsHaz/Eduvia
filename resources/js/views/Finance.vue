@@ -11,6 +11,7 @@ import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import Select from 'primevue/select';
 import InputText from 'primevue/inputtext';
+import { school } from '../stores/school';
 import InputNumber from 'primevue/inputnumber';
 import DatePicker from 'primevue/datepicker';
 import Textarea from 'primevue/textarea';
@@ -613,7 +614,7 @@ onMounted(refresh);
             <div v-if="receipt" class="receipt">
                 <div class="flex justify-between">
                     <div>
-                        <div style="font-weight: 700">Lycée Horizon</div>
+                        <div style="font-weight: 700">{{ school.name }}</div>
                         <div class="hint">Antananarivo, Madagascar</div>
                     </div>
                     <div style="text-align: right">

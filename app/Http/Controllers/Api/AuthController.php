@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\LoginHistory;
+use App\Models\SchoolProfile;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -104,6 +105,8 @@ class AuthController extends Controller
             'must_change_password' => (bool) $user->must_change_password,
             'staff_id' => $staff?->id,
             'guardian_id' => $guardian?->id,
+            // The signed-in shell needs the school name; this saves a second request.
+            'school' => SchoolProfile::identity(),
         ];
     }
 }

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import Select from 'primevue/select';
@@ -9,7 +9,8 @@ import InputText from 'primevue/inputtext';
 import Password from 'primevue/password';
 import Message from 'primevue/message';
 import { auth, logout, can, changePassword } from '../stores/auth';
-import { loadLookups, resetLookups, currentYear } from '../stores/lookups';
+import { resetLookups, currentYear } from '../stores/lookups';
+import { school, schoolInitials, hydrateSchool, loadSchoolIdentity } from '../stores/school';
 import { locales, setLocale } from '../i18n';
 import { firstError } from '../api';
 
@@ -17,11 +18,13 @@ const { t, locale } = useI18n();
 const router = useRouter();
 const route = useRoute();
 const menuOpen = ref(false);
-const ready = ref(false);
 const passwordForm = ref({ current: '', next: '', confirm: '' });
 const passwordError = ref('');
 const passwordSaving = ref(false);
 const passwordRequired = computed(() => !!auth.user?.must_change_password);
+
+hydrateSchool(auth.user?.school);
+if (!school.name) loadSchoolIdentity();
 
 const year = computed(() => currentYear());
 const roleLabel = computed(() => auth.user?.roles?.[0] || '');
@@ -49,15 +52,6 @@ const nav = computed(() => [
         { name: 'audit', label: t('nav.audit'), icon: 'pi pi-history', permission: 'audit.view' },
     ] },
 ].map((group) => ({ ...group, items: group.items.filter((item) => can(item.permission)) })).filter((group) => group.items.length));
-
-onMounted(async () => {
-    if (!auth.user) return;
-    try {
-        await loadLookups();
-    } finally {
-        ready.value = true;
-    }
-});
 
 async function submitPassword() {
     passwordError.value = '';
@@ -105,9 +99,9 @@ function go(name) {
     <div class="app-shell">
         <aside class="app-sidebar" :class="{ open: menuOpen }">
             <div class="side-brand">
-                <div class="side-mark">LH</div>
+                <div class="side-mark">{{ schoolInitials }}</div>
                 <div>
-                    <div class="side-name">Lycée Horizon</div>
+                    <div class="side-name">{{ school.name || '—' }}</div>
                     <div class="side-sub">{{ t('appName') }}</div>
                 </div>
             </div>
@@ -163,7 +157,7 @@ function go(name) {
             </header>
 
             <main class="app-content">
-                <router-view v-if="ready" />
+                <router-view />
             </main>
         </div>
 

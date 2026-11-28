@@ -8,6 +8,7 @@ import Dialog from 'primevue/dialog';
 import { useToast } from 'primevue/usetoast';
 import { api, firstError } from '../api';
 import { can } from '../stores/auth';
+import { school } from '../stores/school';
 import { lookups, className } from '../stores/lookups';
 import { number, date, money, statusLabels } from '../lib/format';
 
@@ -116,7 +117,7 @@ watch([classId, termId], load);
             <div v-if="preview" class="report-card" id="report-card-print">
                 <div class="report-head">
                     <div>
-                        <div style="font-weight: 700; font-size: 18px">Lycée Horizon</div>
+                        <div style="font-weight: 700; font-size: 18px">{{ school.name }}</div>
                         <div class="hint">Antananarivo, Madagascar</div>
                         <div class="hint">Année scolaire {{ preview.snapshot.academic_year }}</div>
                     </div>
