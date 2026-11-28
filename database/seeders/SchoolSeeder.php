@@ -101,6 +101,7 @@ class SchoolSeeder extends Seeder
         $this->seedAttendance();
         $this->seedFinance();
         $this->seedReportCards();
+        $this->call(ComplianceSeeder::class);
     }
 
     private function seedYear(): void

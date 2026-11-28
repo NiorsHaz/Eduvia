@@ -13,6 +13,8 @@ const loading = ref(true);
 const toast = useToast();
 const router = useRouter();
 const canSeeFinance = computed(() => can('finance.view'));
+const canSeeCompliance = computed(() => can('compliance.view') && !!data.value?.compliance);
+const quickCols = computed(() => (2 + (canSeeFinance.value ? 1 : 0) + (canSeeCompliance.value ? 1 : 0)));
 
 const attendance = computed(() => {
     const rows = data.value?.attendance_today || {};
@@ -113,7 +115,7 @@ onMounted(async () => {
             </div>
         </div>
 
-        <div class="grid" :class="canSeeFinance ? 'cols-3' : 'cols-2'" style="margin-top: 14px">
+        <div class="grid" :class="`cols-${quickCols}`" style="margin-top: 14px">
             <div class="card quick" @click="router.push({ name: 'gradebook' })">
                 <i class="pi pi-pencil"></i>
                 <div>
@@ -126,6 +128,16 @@ onMounted(async () => {
                 <div>
                     <strong>Encaisser un paiement</strong>
                     <div class="hint">{{ data?.finance?.pending_verification ?? 0 }} paiement(s) en attente de vérification.</div>
+                </div>
+            </div>
+            <div v-if="canSeeCompliance" class="card quick" @click="router.push({ name: 'compliance' })">
+                <i class="pi pi-shield"></i>
+                <div>
+                    <strong>Conformité</strong>
+                    <div class="hint">
+                        {{ data?.compliance?.overdue ?? 0 }} échéance(s) en retard · {{ data?.compliance?.due_soon ?? 0 }} sous 30 jours
+                        <span v-if="data?.compliance?.insurance_expiring"> · {{ data.compliance.insurance_expiring }} assurance(s) à renouveler</span>
+                    </div>
                 </div>
             </div>
             <div class="card quick" @click="router.push({ name: 'settings' })">

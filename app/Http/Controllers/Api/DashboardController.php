@@ -11,6 +11,7 @@ use App\Models\Charge;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 use App\Models\Payment;
+use App\Models\Policy;
 use App\Models\Staff;
 use App\Models\Student;
 use App\Models\Term;
@@ -68,6 +69,18 @@ class DashboardController extends Controller
             ? AnnualResult::whereIn('decision', ['pending', 'council_review'])->whereNull('decided_at')->count()
             : 0;
 
+        // Compliance is its own permission: the tile is absent, not zeroed, for staff
+        // who cannot open the calendar.
+        $compliance = $request->user()?->can('compliance.view') ? [
+            'overdue' => DB::table('compliance_items')->where('status', '!=', 'done')
+                ->whereDate('due_on', '<', today())->count(),
+            'due_soon' => DB::table('compliance_items')->where('status', '!=', 'done')
+                ->whereBetween('due_on', [today()->toDateString(), today()->addDays(30)->toDateString()])->count(),
+            'insurance_expiring' => DB::table('insurance_policies')->where('is_active', true)
+                ->whereDate('expires_on', '<=', today()->addDays(30)->toDateString())->count(),
+            'policy_reviews_due' => Policy::where('status', 'active')->whereNotNull('review_due_on')
+                ->whereDate('review_due_on', '<=', today()->addDays(30)->toDateString())->count(),
+        ] : null;
 
         $recent = \Spatie\Activitylog\Models\Activity::with('causer')
             ->latest()->limit(8)->get()
@@ -95,6 +108,7 @@ class DashboardController extends Controller
             'pending_validation' => $pendingValidation,
             'needs_support' => $needsSupport,
             'pending_promotions' => $pendingPromotions,
+            'compliance' => $compliance,
             'recent_activity' => $recent,
             'enrollment_by_level' => $enrollmentTrend,
         ];

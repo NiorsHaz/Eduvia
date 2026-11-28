@@ -166,6 +166,32 @@ function cellValue(row, col) {
     return row[col.field];
 }
 
+function todayIso() {
+    return new Date().toLocaleDateString('sv-SE');
+}
+
+// A due date is only late while the row is still open.
+function dueState(row, field = 'due_on') {
+    if (row.status === 'done') return 'done';
+
+    const due = String(row[field] || '').slice(0, 10);
+    if (!due) return 'none';
+
+    const today = todayIso();
+    if (due < today) return 'overdue';
+
+    const soon = new Date(Date.now() + 30 * 86400000).toLocaleDateString('sv-SE');
+    return due <= soon ? 'soon' : 'ok';
+}
+
+const dueClasses = { overdue: 'danger', soon: 'warn', ok: 'gray', done: '', none: 'gray' };
+const dueLabels = { overdue: 'En retard', soon: 'Sous 30 jours', ok: 'Planifié', done: 'Terminé', none: '—' };
+
+function dueLabel(col, row) {
+    const state = dueState(row, col.field);
+    return col.labels?.[state] ?? dueLabels[state];
+}
+
 function onRowClick(event) {
     if (props.clickable) emit('row-click', event.data);
 }
@@ -200,7 +226,7 @@ defineExpose({ load, openNew });
             @row-click="onRowClick"
             :rowClass="clickable ? () => 'clickable-row' : ''"
         >
-            <Column v-for="col in columns" :key="col.field" :header="col.header" :style="col.style">
+            <Column v-for="col in columns" :key="`${col.field}-${col.type || 'text'}`" :header="col.header" :style="col.style">
                 <template #body="{ data }">
                     <span v-if="col.type === 'money'" class="mono">{{ money(cellValue(data, col)) }}</span>
                     <span v-else-if="col.type === 'number'" class="mono">{{ number(cellValue(data, col), col.digits ?? 2) }}</span>
@@ -209,6 +235,7 @@ defineExpose({ load, openNew });
                     <span v-else-if="col.type === 'boolean'">{{ cellValue(data, col) ? 'Oui' : 'Non' }}</span>
                     <span v-else-if="col.type === 'select'">{{ labelFor(col, cellValue(data, col)) }}</span>
                     <span v-else-if="col.type === 'status'" class="badge gray">{{ statusLabels[cellValue(data, col)] || cellValue(data, col) }}</span>
+                    <span v-else-if="col.type === 'due'" class="badge" :class="dueClasses[dueState(data, col.field)]">{{ dueLabel(col, data) }}</span>
                     <span v-else>{{ cellValue(data, col) ?? '—' }}</span>
                 </template>
             </Column>

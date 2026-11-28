@@ -213,4 +213,26 @@ return [
         'rules' => ['area' => 'required|in:finance,academics,staffing,admissions,safeguarding,facilities', 'decision' => 'required|string|max:160', 'deciding_role' => 'required|string|max:60', 'notes' => 'nullable|string|max:1000'],
         'read' => 'governance.view', 'write' => 'governance.manage',
     ],
+
+    // --- Compliance ---------------------------------------------------------
+    'compliance-items' => [
+        'table' => 'compliance_items',
+        'fields' => ['title', 'authority', 'due_on', 'recurrence', 'owner_staff_id', 'status', 'completed_on', 'notes'],
+        'search' => ['title', 'authority'], 'filters' => ['status'], 'sort' => 'due_on',
+        'rules' => ['title' => 'required|string|max:160', 'authority' => 'nullable|string|max:160', 'due_on' => 'required|date', 'recurrence' => 'required|in:once,annual,termly,quarterly,monthly', 'owner_staff_id' => 'nullable|integer|exists:staff,id', 'status' => 'required|in:pending,in_progress,done', 'completed_on' => 'nullable|date', 'notes' => 'nullable|string|max:1000'],
+        'read' => 'compliance.view', 'write' => 'compliance.manage',
+    ],
+    'insurance-policies' => [
+        'table' => 'insurance_policies', 'fields' => ['type', 'provider', 'cover_amount', 'expires_on', 'notes', 'is_active'],
+        'search' => ['provider'], 'sort' => 'expires_on',
+        'rules' => ['type' => 'required|in:property,liability,accident,health,other', 'provider' => 'required|string|max:120', 'cover_amount' => 'required|integer|min:0', 'expires_on' => 'required|date', 'notes' => 'nullable|string|max:1000', 'is_active' => 'boolean'],
+        'read' => 'compliance.view', 'write' => 'compliance.manage',
+    ],
+    'consents' => [
+        'table' => 'consents', 'fields' => ['student_id', 'purpose', 'granted_by_guardian_id', 'granted_at', 'withdrawn_at'],
+        'filters' => ['student_id'], 'sort' => 'granted_at', 'dir' => 'desc',
+        'unique' => [['columns' => ['purpose', 'student_id'], 'field' => 'purpose']],
+        'rules' => ['student_id' => 'required|integer|exists:students,id', 'purpose' => 'required|in:photo,media,medical,trip,data_sharing', 'granted_by_guardian_id' => 'nullable|integer|exists:guardians,id', 'granted_at' => 'required|date', 'withdrawn_at' => 'nullable|date|after_or_equal:granted_at'],
+        'read' => 'compliance.view', 'write' => 'compliance.manage',
+    ],
 ];

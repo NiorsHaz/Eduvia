@@ -26,6 +26,7 @@ class PermissionSeeder extends Seeder
             'finance.view', 'finance.manage', 'finance.approve',
             'settings.view', 'settings.manage',
             'governance.view', 'governance.manage',
+            'compliance.view', 'compliance.manage',
             'users.manage', 'audit.view',
             'portal.view',
         ];
@@ -43,13 +44,13 @@ class PermissionSeeder extends Seeder
                 'academics.view', 'academics.manage', 'timetable.view', 'timetable.manage',
                 'attendance.view', 'attendance.manage', 'grading.view', 'grading.manage', 'grading.validate',
                 'results.view', 'results.manage', 'finance.view', 'settings.view', 'audit.view',
-                'governance.view',
+                'governance.view', 'compliance.view',
             ],
             'admin_staff' => [
                 'dashboard.view', 'students.view', 'students.manage', 'students.medical',
                 'guardians.view', 'guardians.manage', 'staff.view', 'academics.view', 'academics.manage',
                 'timetable.view', 'attendance.view', 'attendance.manage', 'grading.view', 'results.view',
-                'finance.view', 'settings.view',
+                'finance.view', 'settings.view', 'compliance.view',
             ],
             'finance' => [
                 'dashboard.view', 'students.view', 'guardians.view', 'academics.view',

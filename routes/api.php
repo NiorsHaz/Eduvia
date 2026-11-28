@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuditController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ChargeController;
 use App\Http\Controllers\Api\ClassroomController;
+use App\Http\Controllers\Api\ComplianceController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ExpenseController;
 use App\Http\Controllers\Api\FeeController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Api\FinanceReportController;
 use App\Http\Controllers\Api\GradebookController;
 use App\Http\Controllers\Api\GuardianController;
 use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\PolicyController;
 use App\Http\Controllers\Api\ReferenceController;
 use App\Http\Controllers\Api\ResultsController;
 use App\Http\Controllers\Api\SchoolProfileController;
@@ -170,6 +172,19 @@ Route::prefix('v1')->group(function () {
             Route::post('rule-sets/{ruleSet}/rules', [SettingsController::class, 'storePromotionRule']);
             Route::put('promotion-rules/{rule}', [SettingsController::class, 'updatePromotionRule']);
             Route::delete('promotion-rules/{rule}', [SettingsController::class, 'destroyPromotionRule']);
+        });
+
+        // ---- Compliance ---------------------------------------------------
+        Route::middleware('permission:compliance.view')->group(function () {
+            Route::get('policies', [PolicyController::class, 'index']);
+            Route::get('policies/{policy}', [PolicyController::class, 'show']);
+            Route::get('compliance/calendar', [ComplianceController::class, 'calendar']);
+            Route::get('compliance/consents', [ComplianceController::class, 'consents']);
+        });
+        Route::middleware('permission:compliance.manage')->group(function () {
+            Route::post('policies', [PolicyController::class, 'store']);
+            Route::put('policies/{policy}', [PolicyController::class, 'update']);
+            Route::post('policies/{policy}/versions', [PolicyController::class, 'storeVersion']);
         });
 
         // ---- Finance -----------------------------------------------------
