@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import Select from 'primevue/select';
+import SelectButton from 'primevue/selectbutton';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import InputText from 'primevue/inputtext';
@@ -8,13 +9,22 @@ import DatePicker from 'primevue/datepicker';
 import Message from 'primevue/message';
 import { useToast } from 'primevue/usetoast';
 import { api, firstError } from '../api';
-import { can } from '../stores/auth';
+import { auth, can } from '../stores/auth';
 import { lookups, className, staffName, subjectLabel } from '../stores/lookups';
 
 const toast = useToast();
 const dayNames = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 const classId = ref(null);
 const staffId = ref(null);
+const myStaffId = computed(() => auth.user?.staff_id || null);
+// A teacher opens on their own week; everyone else opens on the whole school.
+const isTeacher = computed(() => !!myStaffId.value && (auth.user?.roles || []).includes('teacher'));
+const scope = ref(isTeacher.value ? 'mine' : 'all');
+const scopeOptions = [
+    { label: 'Mon emploi du temps', value: 'mine' },
+    { label: "Tout l'établissement", value: 'all' },
+];
+const mineOnly = computed(() => isTeacher.value && scope.value === 'mine');
 const entries = ref([]);
 const assignments = ref([]);
 let assignmentsFor = null;
@@ -44,7 +54,10 @@ const byDay = computed(() => {
 async function load() {
     loading.value = true;
     try {
-        entries.value = await api.get('/timetable', { class_id: classId.value || undefined, staff_id: staffId.value || undefined });
+        entries.value = await api.get('/timetable', {
+            class_id: mineOnly.value ? undefined : classId.value || undefined,
+            staff_id: mineOnly.value ? myStaffId.value : staffId.value || undefined,
+        });
     } catch (e) {
         toast.add({ severity: 'error', summary: 'Erreur', detail: firstError(e), life: 4000 });
     } finally {
@@ -158,7 +171,7 @@ onMounted(() => {
     load();
 });
 
-watch([classId, staffId], load);
+watch([classId, staffId, scope], load);
 </script>
 
 <template>
@@ -166,11 +179,15 @@ watch([classId, staffId], load);
         <div class="page-head">
             <div>
                 <h1>Emploi du temps</h1>
-                <p>Un enseignant, une classe ou une salle ne peut pas être réservé deux fois au même moment.</p>
+                <p v-if="mineOnly">Votre semaine de cours. Passez à la vue de l’établissement pour consulter les autres emplois du temps.</p>
+                <p v-else>Un enseignant, une classe ou une salle ne peut pas être réservé deux fois au même moment.</p>
             </div>
             <div class="flex gap-2">
-                <Select v-model="classId" :options="classOptions" optionLabel="label" optionValue="value" placeholder="Toutes les classes" showClear style="min-width: 190px" />
-                <Select v-model="staffId" :options="teacherOptions" optionLabel="label" optionValue="value" placeholder="Tous les enseignants" showClear style="min-width: 210px" />
+                <SelectButton v-if="isTeacher" v-model="scope" :options="scopeOptions" optionLabel="label" optionValue="value" :allowEmpty="false" />
+                <template v-if="!mineOnly">
+                    <Select v-model="classId" :options="classOptions" optionLabel="label" optionValue="value" placeholder="Toutes les classes" showClear style="min-width: 190px" />
+                    <Select v-model="staffId" :options="teacherOptions" optionLabel="label" optionValue="value" placeholder="Tous les enseignants" showClear style="min-width: 210px" />
+                </template>
                 <Button v-if="can('timetable.manage')" label="Nouveau créneau" icon="pi pi-plus" size="small" @click="openNew(1)" />
             </div>
         </div>
@@ -185,8 +202,8 @@ watch([classId, staffId], load);
                             <div>
                                 <div class="slot-time mono">{{ entry.start_time.slice(0, 5) }} – {{ entry.end_time.slice(0, 5) }}</div>
                                 <div class="slot-subject">{{ subjectLabel(entry.subject_id) }}</div>
-                                <div v-if="!classId" class="slot-class">{{ entry.classroom?.level?.code }} {{ entry.classroom?.name }}</div>
-                                <div class="hint">{{ staffName(entry.staff_id) }}<span v-if="entry.room"> · {{ entry.room.name }}</span></div>
+                                <div v-if="!classId || mineOnly" class="slot-class">{{ entry.classroom?.level?.code }} {{ entry.classroom?.name }}</div>
+                                <div class="hint">{{ mineOnly ? (entry.room?.name || '') : staffName(entry.staff_id) }}<span v-if="!mineOnly && entry.room"> · {{ entry.room.name }}</span></div>
                             </div>
                             <div v-if="can('timetable.manage')" class="slot-actions">
                                 <Button icon="pi pi-calendar-plus" text rounded size="small" aria-label="Exception" @click="openException(entry)" />
