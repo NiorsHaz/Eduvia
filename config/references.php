@@ -173,4 +173,44 @@ return [
         'rules' => ['code' => 'required|string|max:40', 'pattern' => 'required|string|max:80', 'is_active' => 'boolean'],
         'read' => 'settings.view', 'write' => 'settings.manage',
     ],
+
+    // --- Governance ---------------------------------------------------------
+    'governing-bodies' => [
+        'table' => 'governing_bodies', 'fields' => ['name', 'type', 'term_length_years', 'bylaws', 'is_active'],
+        'search' => ['name'], 'sort' => 'name', 'unique' => [['columns' => ['name']]],
+        'rules' => ['name' => 'required|string|max:120', 'type' => 'required|in:board,trustees,governors,advisory', 'term_length_years' => 'required|integer|min:1|max:9', 'bylaws' => 'nullable|string|max:5000', 'is_active' => 'boolean'],
+        'read' => 'governance.view', 'write' => 'governance.manage',
+    ],
+    'governing-members' => [
+        'table' => 'governing_members', 'fields' => ['body_id', 'staff_id', 'full_name', 'role', 'term_start', 'term_end', 'is_voting'],
+        'search' => ['full_name'], 'filters' => ['body_id'], 'sort' => 'term_end', 'dir' => 'asc',
+        'rules' => ['body_id' => 'required|integer|exists:governing_bodies,id', 'staff_id' => 'nullable|integer|exists:staff,id', 'full_name' => 'nullable|string|max:120|required_without:staff_id', 'role' => 'required|in:chair,vice,secretary,member', 'term_start' => 'required|date', 'term_end' => 'nullable|date|after_or_equal:term_start', 'is_voting' => 'boolean'],
+        'read' => 'governance.view', 'write' => 'governance.manage',
+    ],
+    'committees' => [
+        'table' => 'committees', 'fields' => ['name', 'purpose', 'owner_staff_id', 'is_active'],
+        'search' => ['name'], 'sort' => 'name', 'unique' => [['columns' => ['name']]],
+        'rules' => ['name' => 'required|string|max:120', 'purpose' => 'nullable|string|max:2000', 'owner_staff_id' => 'nullable|integer|exists:staff,id', 'is_active' => 'boolean'],
+        'read' => 'governance.view', 'write' => 'governance.manage',
+    ],
+    'committee-members' => [
+        'table' => 'committee_members', 'fields' => ['committee_id', 'staff_id', 'role'],
+        'filters' => ['committee_id'],
+        'unique' => [['columns' => ['staff_id', 'committee_id'], 'field' => 'staff_id']],
+        'rules' => ['committee_id' => 'required|integer|exists:committees,id', 'staff_id' => 'required|integer|exists:staff,id', 'role' => 'required|in:chair,secretary,member'],
+        'read' => 'governance.view', 'write' => 'governance.manage',
+    ],
+    'committee-meetings' => [
+        'table' => 'committee_meetings', 'fields' => ['committee_id', 'held_at', 'agenda', 'minutes'],
+        'search' => ['agenda', 'minutes'], 'filters' => ['committee_id'], 'sort' => 'held_at', 'dir' => 'desc',
+        'rules' => ['committee_id' => 'required|integer|exists:committees,id', 'held_at' => 'required|date', 'agenda' => 'nullable|string|max:5000', 'minutes' => 'nullable|string|max:20000'],
+        'read' => 'governance.view', 'write' => 'governance.manage',
+    ],
+    'decision-rights' => [
+        'table' => 'decision_rights', 'fields' => ['area', 'decision', 'deciding_role', 'notes'],
+        'search' => ['decision', 'deciding_role'], 'sort' => 'area',
+        'unique' => [['columns' => ['decision', 'area'], 'field' => 'decision']],
+        'rules' => ['area' => 'required|in:finance,academics,staffing,admissions,safeguarding,facilities', 'decision' => 'required|string|max:160', 'deciding_role' => 'required|string|max:60', 'notes' => 'nullable|string|max:1000'],
+        'read' => 'governance.view', 'write' => 'governance.manage',
+    ],
 ];

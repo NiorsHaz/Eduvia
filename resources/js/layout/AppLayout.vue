@@ -47,6 +47,7 @@ const nav = computed(() => [
     { group: t('nav.groups.admin'), items: [
         { name: 'finance', label: t('nav.finance'), icon: 'pi pi-wallet', permission: 'finance.view' },
         { name: 'structure', label: t('nav.structure'), icon: 'pi pi-sitemap', permission: 'academics.view' },
+        { name: 'governance', label: t('nav.governance'), icon: 'pi pi-flag', permission: 'governance.view' },
         { name: 'settings', label: t('nav.rules'), icon: 'pi pi-sliders-h', permission: 'settings.view' },
         { name: 'users', label: t('nav.users'), icon: 'pi pi-user-plus', permission: 'users.manage' },
         { name: 'audit', label: t('nav.audit'), icon: 'pi pi-history', permission: 'audit.view' },

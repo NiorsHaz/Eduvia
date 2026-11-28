@@ -37,6 +37,7 @@ const routes = [
                 meta: { permission: 'finance.view', lookups: ['levels', 'fee-categories', 'payment-methods', 'discounts', 'expense-categories'] },
             },
             { path: 'settings', name: 'settings', component: () => import('./views/Settings.vue'), meta: { permission: 'settings.view', lookups: ['levels', 'subjects', 'grading-scales'] } },
+            { path: 'governance', name: 'governance', component: () => import('./views/Governance.vue'), meta: { permission: 'governance.view', lookups: ['staff'] } },
             { path: 'users', name: 'users', component: () => import('./views/Users.vue'), meta: { permission: 'users.manage' } },
             { path: 'audit', name: 'audit', component: () => import('./views/Audit.vue'), meta: { permission: 'audit.view' } },
         ],

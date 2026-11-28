@@ -89,6 +89,7 @@ class SchoolSeeder extends Seeder
         $subjects = $this->seedSubjects();
         $this->seedRooms();
         $this->seedStaff();
+        $this->call(GovernanceSeeder::class);
         $this->seedUsers();
         $this->seedClasses($levels);
         $this->seedSubjectAssignments($subjects);

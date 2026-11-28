@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Support\ReferenceRegistry;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -109,6 +110,29 @@ class ReferenceController extends Controller
                 && in_array($unique, ['code'], true) && $this->hasUniqueCode($config['table'])) {
                 $rules[$unique] = ['required', 'string', 'max:40', Rule::unique($config['table'], $unique)->ignore($request->route('id'))];
             }
+        }
+
+        // Uniqueness declared per resource: a duplicate name, a member listed twice in
+        // a committee, a repeated decision. A composite constraint declares which
+        // column must be unique and which columns scope it.
+        foreach ($config['unique'] ?? [] as $constraint) {
+            $columns = $constraint['columns'];
+            $field = $constraint['field'] ?? $columns[0];
+
+            if (! in_array($field, $config['fields'], true)) {
+                continue;
+            }
+
+            $rule = Rule::unique($config['table'], $columns[0]);
+            foreach (array_slice($columns, 1) as $column) {
+                $rule->where($column, $request->input($column));
+            }
+
+            $existing = $rules[$field] ?? [];
+            $rules[$field] = array_merge(
+                is_string($existing) ? explode('|', $existing) : Arr::wrap($existing),
+                [$rule->ignore($request->route('id'), $config['id'] ?? 'id')],
+            );
         }
 
         $data = $request->validate($rules);
