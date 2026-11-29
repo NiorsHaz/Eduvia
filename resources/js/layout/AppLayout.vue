@@ -108,13 +108,6 @@ function go(name) {
                 </div>
             </div>
 
-            <div class="year-chip">
-                <i class="pi pi-calendar"></i>
-                <span>{{ year?.name || '—' }}</span>
-                <span class="dot"></span>
-                <span class="small">Année en cours</span>
-            </div>
-
             <nav class="side-nav">
                 <div v-for="group in nav" :key="group.group" class="nav-group">
                     <div class="nav-group-label">{{ group.group }}</div>
@@ -132,14 +125,13 @@ function go(name) {
             </nav>
 
             <div class="side-foot">
-                <div class="side-user">
-                    <div class="avatar">{{ initials }}</div>
+                <div class="year-chip">
+                    <span class="dot"></span>
                     <div class="grow">
-                        <div class="user-name">{{ auth.user?.name }}</div>
-                        <div class="user-role">{{ t(`roles.${roleLabel}`) }}</div>
+                        <div class="year-label">Année en cours</div>
+                        <div class="year-name">{{ year?.name || '—' }}</div>
                     </div>
                 </div>
-                <Button icon="pi pi-sign-out" text rounded severity="secondary" aria-label="Déconnexion" @click="signOut" />
             </div>
         </aside>
 
@@ -154,8 +146,16 @@ function go(name) {
                     <strong class="small">{{ t(`nav.${route.name === 'student' ? 'students' : (route.name === 'reportcards' ? 'reportcards' : route.name)}`) || '' }}</strong>
                 </div>
                 <div class="grow"></div>
+                <div class="top-pill">{{ new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short' }) }}</div>
                 <Select :modelValue="locale" :options="locales" optionLabel="label" optionValue="code" size="small" class="lang-select" @update:modelValue="changeLocale" />
-                <div class="top-date small muted">{{ new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short' }) }}</div>
+                <div class="top-user">
+                    <div class="avatar" aria-hidden="true">{{ initials }}</div>
+                    <div class="top-user-text">
+                        <span class="user-name">{{ auth.user?.name }}</span>
+                        <span class="user-role">{{ t(`roles.${roleLabel}`) }}</span>
+                    </div>
+                    <Button icon="pi pi-sign-out" text rounded severity="secondary" aria-label="Déconnexion" @click="signOut" />
+                </div>
             </header>
 
             <main class="app-content">
@@ -198,53 +198,88 @@ function go(name) {
 </template>
 
 <style scoped>
-.app-shell { display: flex; min-height: 100vh; }
+.app-shell { display: flex; min-height: 100vh; background: var(--canvas); }
 .mb { margin-bottom: 12px; }
+
 .app-sidebar {
-    width: 254px; flex: 0 0 254px; background: var(--sidebar); color: #d5e4db;
-    display: flex; flex-direction: column; padding: 18px 14px; position: sticky; top: 0; height: 100vh; z-index: 30;
+    width: 250px; flex: 0 0 250px; background: var(--sidebar); color: var(--ink);
+    border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; padding: 16px 12px 14px; position: sticky; top: 0; height: 100vh; z-index: 30;
 }
-.side-brand { display: flex; gap: 10px; align-items: center; padding: 4px 8px 18px; }
-.side-mark { width: 36px; height: 36px; border-radius: 10px; background: #e9f3ed; color: var(--brand); display: grid; place-items: center; font-weight: 800; font-size: 13px; }
-.side-name { font-weight: 700; font-size: 14px; color: #fff; }
-.side-sub { font-size: 11px; color: #8fae9d; }
-.year-chip { margin: 0 8px 18px; padding: 8px 10px; border-radius: 9px; background: rgba(255,255,255,.06); display: flex; align-items: center; gap: 7px; font-size: 12px; color: #d9e9e0; }
-.year-chip .pi { font-size: 12px; color: #9dc7af; }
-.year-chip .dot { width: 5px; height: 5px; border-radius: 50%; background: #60c48e; }
-.side-nav { flex: 1; overflow-y: auto; padding: 0 4px; }
-.nav-group { margin-bottom: 14px; }
-.nav-group-label { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #7b9688; padding: 6px 10px; }
+.side-brand { display: flex; gap: 10px; align-items: center; padding: 6px 8px 22px; }
+.side-mark {
+    width: 34px; height: 34px; border-radius: 10px; flex: 0 0 34px;
+    background: linear-gradient(145deg, #5b86ff, #2b57d8); color: #fff;
+    display: grid; place-items: center; font-weight: 800; font-size: 12.5px; letter-spacing: .01em;
+    box-shadow: 0 8px 16px -10px rgba(43, 87, 216, .9);
+}
+.side-name { font-weight: 700; font-size: 13.5px; color: var(--ink); line-height: 1.25; }
+.side-sub { font-size: 11px; color: var(--faint); }
+
+.side-nav { flex: 1; overflow-y: auto; padding: 0 2px; overscroll-behavior: contain; }
+.nav-group { margin-bottom: 12px; }
+.nav-group-label { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: #a2a9bb; font-weight: 700; padding: 10px 12px 6px; }
 .nav-item {
     width: 100%; display: flex; gap: 10px; align-items: center; background: transparent; border: none;
-    color: #c9dbd0; padding: 9px 11px; border-radius: 9px; font-size: 13px; cursor: pointer; text-align: left;
-    font-family: inherit;
+    color: #4b5468; padding: 8px 12px; margin-bottom: 2px; border-radius: 9px; font-size: 13px; font-weight: 500;
+    cursor: pointer; text-align: left; font-family: inherit; touch-action: manipulation;
+    transition: background .14s ease, color .14s ease;
 }
-.nav-item i { font-size: 13px; color: #8fae9d; width: 16px; }
-.nav-item:hover { background: rgba(255,255,255,.06); color: #fff; }
-.nav-item.active { background: #e9f3ed; color: #113826; font-weight: 600; }
-.nav-item.active i { color: #113826; }
-.side-foot { border-top: 1px solid rgba(255,255,255,.08); padding-top: 12px; display: flex; align-items: center; gap: 6px; }
-.side-user { display: flex; gap: 9px; align-items: center; flex: 1; min-width: 0; padding: 4px 6px; }
-.avatar { width: 32px; height: 32px; border-radius: 50%; background: #20402f; color: #cfe8da; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
-.user-name { font-size: 12.5px; color: #eef7f2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.user-role { font-size: 10.5px; color: #8fae9d; }
+.nav-item i { font-size: 13px; color: #8b93a8; width: 16px; text-align: center; transition: color .14s ease; }
+.nav-item:hover { background: #f4f6fb; color: var(--ink); }
+.nav-item.active {
+    background: var(--brand); color: #fff; font-weight: 600;
+    box-shadow: 0 10px 18px -12px rgba(59, 110, 246, .95);
+}
+.nav-item.active i { color: #fff; }
+
+.side-foot { border-top: 1px solid var(--line); padding-top: 12px; }
+.year-chip { display: flex; align-items: center; gap: 9px; background: var(--sunken); border-radius: 10px; padding: 9px 11px; }
+.year-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: #00c07a; flex: 0 0 7px; }
+.year-label { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); font-weight: 700; }
+.year-name { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+
 .app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .app-topbar {
-    height: 58px; display: flex; align-items: center; gap: 12px; padding: 0 24px;
-    background: rgba(255,255,255,.86); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+    height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 26px;
+    background: #fff; border-bottom: 1px solid var(--line);
     position: sticky; top: 0; z-index: 20;
 }
-.crumb { display: flex; align-items: center; gap: 8px; }
+.crumb { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.crumb strong { font-size: 13px; font-weight: 600; }
+.top-pill {
+    font-size: 12px; color: #5d6678; background: var(--sunken);
+    border-radius: 999px; padding: 5px 12px; white-space: nowrap;
+}
+.top-user { display: flex; align-items: center; gap: 8px; padding-left: 12px; margin-left: 2px; border-left: 1px solid var(--line); }
+.avatar {
+    width: 32px; height: 32px; border-radius: 50%; flex: 0 0 32px;
+    background: linear-gradient(145deg, #5b86ff, #2f5ee6); color: #fff;
+    display: grid; place-items: center; font-size: 11px; font-weight: 700;
+}
+.top-user-text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.user-name { font-size: 12.5px; font-weight: 600; color: var(--ink); max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-role { font-size: 11px; color: var(--faint); }
 .menu-btn { display: none; }
 .app-content { flex: 1; }
-.lang-select { min-width: 118px; }
+.lang-select { min-width: 112px; }
 .side-backdrop { display: none; }
+
 @media (max-width: 1000px) {
-    .app-sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); transition: transform .2s ease; }
+    .app-sidebar {
+        position: fixed; left: 0; top: 0; transform: translateX(-100%);
+        transition: transform .2s ease; box-shadow: 0 0 40px rgba(22, 31, 56, .12);
+    }
     .app-sidebar.open { transform: translateX(0); }
-    .side-backdrop { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 25; }
+    .side-backdrop { display: block; position: fixed; inset: 0; background: rgba(20, 27, 45, .35); z-index: 25; }
     .menu-btn { display: inline-flex; }
-    .app-topbar { padding: 0 14px; }
-    .top-date { display: none; }
+    .app-topbar { padding: 0 14px; gap: 8px; }
+    .top-pill, .top-user-text { display: none; }
+    .top-user { padding-left: 8px; }
+}
+
+@media (max-width: 640px) {
+    .crumb { display: none; }
+    .lang-select { min-width: 96px; }
 }
 </style>
