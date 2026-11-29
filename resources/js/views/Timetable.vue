@@ -51,6 +51,47 @@ const byDay = computed(() => {
     return map;
 });
 
+const shortDays = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+const accents = ['#a35bd8', '#e8892b', '#3b6ef6', '#00976a', '#d92d4b', '#0f9ba8', '#c2187f', '#6b7a99'];
+const formatDate = (date, options) => date.toLocaleDateString('fr-FR', options);
+
+// Colours follow the subject itself, so filtering the board never repaints a subject.
+const subjectAccents = computed(() => {
+    const map = new Map();
+    const ids = [...new Set(lookups.subjects.map((subject) => subject.id))].sort((a, b) => a - b);
+    ids.forEach((id, index) => map.set(id, accents[index % accents.length]));
+    return map;
+});
+
+function accentFor(subjectId) {
+    return subjectAccents.value.get(subjectId) || accents[0];
+}
+
+// The timetable repeats weekly, so the board shows the dates of the running week.
+const weekDates = computed(() => {
+    const today = new Date();
+    const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
+    return Array.from({ length: 7 }, (_, i) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i));
+});
+const days = computed(() => (entries.value.some((entry) => entry.day_of_week === 6) ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5]));
+const todayDow = computed(() => new Date().getDay() || 7);
+const weekLabel = computed(() => {
+    const list = weekDates.value.slice(0, days.value.length);
+    if (!list.length) return '';
+    const first = list[0];
+    const last = list[list.length - 1];
+    const start = first.getMonth() === last.getMonth() ? String(first.getDate()) : formatDate(first, { day: 'numeric', month: 'short' });
+    return `${start} – ${formatDate(last, { day: 'numeric', month: 'long', year: 'numeric' })}`;
+});
+const legend = computed(() => {
+    const present = [...new Set(entries.value.map((entry) => entry.subject_id))].sort((a, b) => a - b);
+    return present.map((id) => ({ id, label: subjectLabel(id), color: accentFor(id) }));
+});
+
+function dayNumber(day) {
+    return weekDates.value[day - 1]?.getDate();
+}
+
 async function load() {
     loading.value = true;
     try {
@@ -182,7 +223,7 @@ watch([classId, staffId, scope], load);
                 <p v-if="mineOnly">Votre semaine de cours. Passez à la vue de l’établissement pour consulter les autres emplois du temps.</p>
                 <p v-else>Un enseignant, une classe ou une salle ne peut pas être réservé deux fois au même moment.</p>
             </div>
-            <div class="flex gap-2">
+            <div class="flex gap-2 wrap">
                 <SelectButton v-if="isTeacher" v-model="scope" :options="scopeOptions" optionLabel="label" optionValue="value" :allowEmpty="false" />
                 <template v-if="!mineOnly">
                     <Select v-model="classId" :options="classOptions" optionLabel="label" optionValue="value" placeholder="Toutes les classes" showClear style="min-width: 190px" />
@@ -192,26 +233,59 @@ watch([classId, staffId, scope], load);
             </div>
         </div>
 
-        <div class="card">
+        <div class="card cal-card">
+            <div class="cal-top">
+                <div class="cal-range">
+                    <i class="pi pi-calendar" aria-hidden="true"></i>
+                    <span class="mono">{{ weekLabel }}</span>
+                </div>
+                <span class="cal-count">{{ entries.length }} créneau{{ entries.length > 1 ? 'x' : '' }}</span>
+            </div>
+            <div v-if="legend.length" class="cal-legend">
+                <span v-for="item in legend" :key="item.id" class="legend-item">
+                    <i class="legend-dot" :style="{ background: item.color }" aria-hidden="true"></i>{{ item.label }}
+                </span>
+            </div>
             <div v-if="loading" class="empty">Chargement…</div>
-            <div v-else class="week">
-                <div v-for="day in 5" :key="day" class="day-col">
-                    <div class="day-head">{{ dayNames[day - 1] }}</div>
-                    <div v-for="entry in byDay[day]" :key="entry.id" class="slot">
-                        <div class="flex justify-between items-start">
-                            <div>
-                                <div class="slot-time mono">{{ entry.start_time.slice(0, 5) }} – {{ entry.end_time.slice(0, 5) }}</div>
-                                <div class="slot-subject">{{ subjectLabel(entry.subject_id) }}</div>
-                                <div v-if="!classId || mineOnly" class="slot-class">{{ entry.classroom?.level?.code }} {{ entry.classroom?.name }}</div>
-                                <div class="hint">{{ mineOnly ? (entry.room?.name || '') : staffName(entry.staff_id) }}<span v-if="!mineOnly && entry.room"> · {{ entry.room.name }}</span></div>
-                            </div>
-                            <div v-if="can('timetable.manage')" class="slot-actions">
-                                <Button icon="pi pi-calendar-plus" text rounded size="small" aria-label="Exception" @click="openException(entry)" />
-                                <Button icon="pi pi-trash" text rounded size="small" severity="danger" aria-label="Supprimer" @click="remove(entry)" />
-                            </div>
+            <div v-else class="cal-scroll">
+                <div class="week" :style="{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))`, minWidth: `${days.length * 150}px` }">
+                    <div v-for="day in days" :key="day" class="day-col" :class="{ today: day === todayDow }">
+                        <div class="day-head">
+                            <span class="cal-dow">{{ shortDays[day - 1] }}</span>
+                            <span class="cal-date">{{ dayNumber(day) }}</span>
+                        </div>
+                        <div class="cal-body">
+                            <article
+                                v-for="entry in byDay[day]"
+                                :key="entry.id"
+                                class="event"
+                                :style="{ '--accent': accentFor(entry.subject_id) }"
+                            >
+                                <div class="event-title">{{ subjectLabel(entry.subject_id) }}</div>
+                                <div class="event-meta">
+                                    <span class="mono"><i class="pi pi-clock" aria-hidden="true"></i>{{ entry.start_time.slice(0, 5) }} – {{ entry.end_time.slice(0, 5) }}</span>
+                                    <span v-if="entry.room"><i class="pi pi-map-marker" aria-hidden="true"></i>{{ entry.room.name }}</span>
+                                </div>
+                                <div class="event-foot">
+                                    <span v-if="!classId || mineOnly" class="event-chip">{{ entry.classroom?.level?.code }} {{ entry.classroom?.name }}</span>
+                                    <span v-else class="event-teacher">{{ staffName(entry.staff_id) }}</span>
+                                    <div v-if="can('timetable.manage')" class="event-actions">
+                                        <Button icon="pi pi-calendar-plus" text rounded size="small" aria-label="Exception" @click="openException(entry)" />
+                                        <Button icon="pi pi-trash" text rounded size="small" severity="danger" aria-label="Supprimer" @click="remove(entry)" />
+                                    </div>
+                                </div>
+                            </article>
+                            <Button
+                                v-if="can('timetable.manage')"
+                                label="Ajouter"
+                                icon="pi pi-plus"
+                                text
+                                size="small"
+                                class="add-slot"
+                                @click="openNew(day)"
+                            />
                         </div>
                     </div>
-                    <Button v-if="can('timetable.manage')" label="Ajouter" icon="pi pi-plus" text size="small" class="add-slot" @click="openNew(day)" />
                 </div>
             </div>
         </div>
@@ -269,15 +343,76 @@ watch([classId, staffId, scope], load);
 </template>
 
 <style scoped>
-.week { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
-.day-col { background: #f7faf8; border-radius: 10px; padding: 8px; min-height: 200px; }
-.day-head { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 4px 6px 10px; }
-.slot { background: #fff; border: 1px solid var(--line); border-left: 3px solid #3c8a63; border-radius: 8px; padding: 8px; margin-bottom: 8px; }
-.slot-time { font-size: 11px; color: var(--muted); }
-.slot-subject { font-size: 13px; font-weight: 600; margin: 2px 0; }
-.slot-class { display: inline-block; font-size: 10.5px; font-weight: 600; color: #2b6b4c; background: #e9f3ed; border-radius: 5px; padding: 1px 6px; margin-bottom: 3px; }
-.slot-actions { display: flex; }
-.add-slot { width: 100%; font-size: 12px; }
+.cal-card { padding: 0; overflow: hidden; }
+
+.cal-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px 16px;
+    flex-wrap: wrap; padding: 13px 16px; border-bottom: 1px solid var(--line);
+}
+.cal-range {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--sunken); border: 1px solid var(--line); border-radius: 999px;
+    padding: 5px 12px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft);
+}
+.cal-range .pi { font-size: 11px; color: var(--brand); }
+.cal-count { font-size: 11.5px; font-weight: 600; color: var(--faint); }
+.cal-legend {
+    display: flex; flex-wrap: wrap; gap: 6px 16px;
+    padding: 9px 16px; border-bottom: 1px solid var(--line); background: #fcfcfe;
+}
+.legend-item { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+.legend-dot { width: 7px; height: 7px; border-radius: 999px; display: inline-block; flex: none; }
+
+.cal-scroll { overflow-x: auto; }
+.week { display: grid; }
+
+.day-col { display: flex; flex-direction: column; min-height: 320px; border-right: 1px solid var(--line); }
+.day-col:last-child { border-right: none; }
+.day-col.today { background: #fbfcff; }
+
+.day-head {
+    display: flex; flex-direction: column; gap: 3px;
+    padding: 11px 14px 10px; border-bottom: 1px solid var(--line);
+}
+.cal-dow { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--faint); }
+.cal-date { font-size: 13.5px; font-weight: 700; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.today .cal-date {
+    background: var(--brand); color: #fff; border-radius: 999px;
+    width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 11.5px; margin-top: 1px;
+}
+
+.cal-body { display: flex; flex-direction: column; flex: 1; padding: 9px 0 0; }
+
+.event {
+    position: relative; margin: 0 9px 8px; padding: 10px 11px 8px;
+    background: #fff; border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(22, 31, 56, .04);
+    transition: box-shadow .18s ease, transform .18s ease, border-color .18s ease;
+}
+.event::before {
+    content: ''; display: block; width: 26px; height: 3px; border-radius: 999px;
+    background: var(--accent); margin-bottom: 8px;
+}
+.event:hover { transform: translateY(-1px); border-color: var(--line-strong); box-shadow: var(--shadow-lift); }
+.event-title { font-size: 12.5px; font-weight: 650; line-height: 1.35; color: var(--ink); }
+.event-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; font-size: 11px; color: var(--muted); }
+.event-meta .pi { font-size: 9.5px; margin-right: 4px; color: var(--faint); }
+.event-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; min-height: 20px; }
+.event-chip {
+    font-size: 10.5px; font-weight: 700; border-radius: 6px; padding: 2px 7px;
+    background: var(--brand-soft); color: var(--brand-strong); white-space: nowrap;
+}
+.event-teacher { font-size: 10.5px; font-weight: 600; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.event-actions { display: flex; margin-left: auto; }
+.event-actions :deep(.p-button) { width: 24px; height: 24px; padding: 0; }
+.event-actions :deep(.p-button .p-button-icon) { font-size: 11px; }
+
+.add-slot {
+    margin: auto 9px 9px; font-size: 11.5px; color: var(--muted);
+    border: 1px dashed var(--line-strong); border-radius: 9px; justify-content: center;
+}
+.add-slot:hover { color: var(--brand-strong); border-color: var(--brand); background: var(--brand-soft); }
+
 .mb { margin-bottom: 12px; }
-@media (max-width: 900px) { .week { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
