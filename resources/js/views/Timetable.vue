@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Select from 'primevue/select';
 import SelectButton from 'primevue/selectbutton';
 import Button from 'primevue/button';
@@ -37,6 +37,17 @@ const form = ref({});
 const exceptionForm = ref({});
 const selectedEntry = ref(null);
 
+// The timetable repeats weekly, so a board left open overnight has to pick up the new day.
+const now = ref(new Date());
+
+function syncToday() {
+    now.value = new Date();
+}
+
+function onVisibilityChange() {
+    if (!document.hidden) syncToday();
+}
+
 const classOptions = computed(() => lookups.classes.map((c) => ({ label: className(c.id), value: c.id })));
 const teachers = computed(() => lookups.staff.filter((s) => s.staff_type === 'teacher'));
 const teacherOptions = computed(() => teachers.value.map((t) => ({ label: `${t.first_name} ${t.last_name}`, value: t.id })));
@@ -67,14 +78,14 @@ function accentFor(subjectId) {
     return subjectAccents.value.get(subjectId) || accents[0];
 }
 
-// The timetable repeats weekly, so the board shows the dates of the running week.
+// The board shows the dates of the running week.
 const weekDates = computed(() => {
-    const today = new Date();
+    const today = now.value;
     const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
     return Array.from({ length: 7 }, (_, i) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i));
 });
 const days = computed(() => (entries.value.some((entry) => entry.day_of_week === 6) ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5]));
-const todayDow = computed(() => new Date().getDay() || 7);
+const todayDow = computed(() => now.value.getDay() || 7);
 const weekLabel = computed(() => {
     const list = weekDates.value.slice(0, days.value.length);
     if (!list.length) return '';
@@ -210,6 +221,13 @@ async function saveException() {
 
 onMounted(() => {
     load();
+    window.addEventListener('focus', syncToday);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+});
+
+onBeforeUnmount(() => {
+    window.removeEventListener('focus', syncToday);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
 });
 
 watch([classId, staffId, scope], load);
@@ -218,16 +236,16 @@ watch([classId, staffId, scope], load);
 <template>
     <div class="page">
         <div class="page-head">
-            <div>
+            <div class="head-text">
                 <h1>Emploi du temps</h1>
                 <p v-if="mineOnly">Votre semaine de cours. Passez à la vue de l’établissement pour consulter les autres emplois du temps.</p>
                 <p v-else>Un enseignant, une classe ou une salle ne peut pas être réservé deux fois au même moment.</p>
             </div>
-            <div class="flex gap-2 wrap">
-                <SelectButton v-if="isTeacher" v-model="scope" :options="scopeOptions" optionLabel="label" optionValue="value" :allowEmpty="false" />
+            <div class="page-actions">
+                <SelectButton v-if="isTeacher" v-model="scope" class="filter-scope" :options="scopeOptions" optionLabel="label" optionValue="value" :allowEmpty="false" />
                 <template v-if="!mineOnly">
-                    <Select v-model="classId" :options="classOptions" optionLabel="label" optionValue="value" placeholder="Toutes les classes" showClear style="min-width: 190px" />
-                    <Select v-model="staffId" :options="teacherOptions" optionLabel="label" optionValue="value" placeholder="Tous les enseignants" showClear style="min-width: 210px" />
+                    <Select v-model="classId" class="filter-select" :options="classOptions" optionLabel="label" optionValue="value" placeholder="Toutes les classes" showClear />
+                    <Select v-model="staffId" class="filter-select wide" :options="teacherOptions" optionLabel="label" optionValue="value" placeholder="Tous les enseignants" showClear />
                 </template>
                 <Button v-if="can('timetable.manage')" label="Nouveau créneau" icon="pi pi-plus" size="small" @click="openNew(1)" />
             </div>
@@ -248,7 +266,7 @@ watch([classId, staffId, scope], load);
             </div>
             <div v-if="loading" class="empty">Chargement…</div>
             <div v-else class="cal-scroll">
-                <div class="week" :style="{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))`, minWidth: `${days.length * 150}px` }">
+                <div class="week" :class="{ 'six-days': days.length === 6 }">
                     <div v-for="day in days" :key="day" class="day-col" :class="{ today: day === todayDow }">
                         <div class="day-head">
                             <span class="cal-dow">{{ shortDays[day - 1] }}</span>
@@ -290,7 +308,7 @@ watch([classId, staffId, scope], load);
             </div>
         </div>
 
-        <Dialog v-model:visible="dialog" modal header="Nouveau créneau" :style="{ width: '620px' }">
+        <Dialog v-model:visible="dialog" modal header="Nouveau créneau" :style="{ width: 'min(620px, calc(100vw - 32px))' }">
             <Message v-if="error" severity="error" :closable="false" class="mb">{{ error }}</Message>
             <div class="form-grid">
                 <div class="field"><label>Classe *</label>
@@ -319,7 +337,7 @@ watch([classId, staffId, scope], load);
             </template>
         </Dialog>
 
-        <Dialog v-model:visible="exceptionDialog" modal header="Exception ponctuelle" :style="{ width: '520px' }">
+        <Dialog v-model:visible="exceptionDialog" modal header="Exception ponctuelle" :style="{ width: 'min(520px, calc(100vw - 32px))' }">
             <Message v-if="error" severity="error" :closable="false" class="mb">{{ error }}</Message>
             <div class="form-grid">
                 <div class="field"><label>Date *</label><DatePicker v-model="exceptionForm.exception_date" dateFormat="dd/mm/yy" showIcon fluid /></div>
@@ -345,6 +363,11 @@ watch([classId, staffId, scope], load);
 <style scoped>
 .cal-card { padding: 0; overflow: hidden; }
 
+.head-text { min-width: 0; }
+.page-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; flex: 1 1 auto; min-width: 0; }
+.filter-select { min-width: 190px; }
+.filter-select.wide { min-width: 210px; }
+
 .cal-top {
     display: flex; align-items: center; justify-content: space-between; gap: 10px 16px;
     flex-wrap: wrap; padding: 13px 16px; border-bottom: 1px solid var(--line);
@@ -364,7 +387,8 @@ watch([classId, staffId, scope], load);
 .legend-dot { width: 7px; height: 7px; border-radius: 999px; display: inline-block; flex: none; }
 
 .cal-scroll { overflow-x: auto; }
-.week { display: grid; }
+.week { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); min-width: 750px; }
+.week.six-days { grid-template-columns: repeat(6, minmax(0, 1fr)); min-width: 900px; }
 
 .day-col { display: flex; flex-direction: column; min-height: 320px; border-right: 1px solid var(--line); }
 .day-col:last-child { border-right: none; }
@@ -415,4 +439,38 @@ watch([classId, staffId, scope], load);
 .add-slot:hover { color: var(--brand-strong); border-color: var(--brand); background: var(--brand-soft); }
 
 .mb { margin-bottom: 12px; }
+
+/* Tablets: keep the week side by side, just tighter columns. */
+@media (max-width: 1200px) {
+    .week { min-width: 620px; }
+    .week.six-days { min-width: 740px; }
+    .event { padding: 9px 9px 7px; }
+    .event-title { font-size: 12px; }
+    .event-meta { font-size: 10.5px; gap: 3px 8px; }
+    .event-meta > span { white-space: nowrap; }
+    .event-chip, .event-teacher { font-size: 10px; }
+}
+
+/* Phones: the week becomes a day-by-day agenda instead of six squeezed columns. */
+@media (max-width: 760px) {
+    .page-actions { width: 100%; }
+    .filter-select, .filter-select.wide, .filter-scope { width: 100%; min-width: 0; }
+    .filter-scope :deep(.p-togglebutton) { flex: 1; justify-content: center; }
+    .page-actions :deep(.p-button) { width: 100%; justify-content: center; }
+
+    .week, .week.six-days { grid-template-columns: 1fr; min-width: 0; }
+    .day-col { min-height: 0; border-right: none; border-bottom: 1px solid var(--line); }
+    .day-col:last-child { border-bottom: none; }
+    .day-col.today { background: var(--brand-soft); }
+    .day-head { flex-direction: row; align-items: center; justify-content: space-between; padding: 9px 12px; }
+    .today .cal-date { margin-top: 0; }
+    .cal-body { padding-top: 8px; }
+    .event { margin: 0 10px 8px; padding: 10px 12px; }
+    .event-title { font-size: 13px; }
+    .add-slot { margin: 0 10px 10px; }
+    .event-actions :deep(.p-button) { width: 30px; height: 30px; }
+    .event-actions :deep(.p-button .p-button-icon) { font-size: 12px; }
+    .cal-legend { gap: 4px 12px; padding: 8px 12px; }
+    .cal-top { padding: 12px; }
+}
 </style>
