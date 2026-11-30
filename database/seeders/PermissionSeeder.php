@@ -29,6 +29,7 @@ class PermissionSeeder extends Seeder
             'compliance.view', 'compliance.manage',
             'support.view', 'support.manage', 'support.confidential',
             'discipline.view', 'discipline.manage', 'discipline.appeal',
+            'safety.view', 'safety.manage', 'safety.safeguarding',
             'users.manage', 'audit.view',
             'portal.view',
         ];
@@ -49,6 +50,7 @@ class PermissionSeeder extends Seeder
                 'governance.view', 'compliance.view',
                 'support.view', 'support.manage', 'support.confidential',
                 'discipline.view', 'discipline.manage', 'discipline.appeal',
+                'safety.view', 'safety.manage', 'safety.safeguarding',
             ],
             'admin_staff' => [
                 'dashboard.view', 'students.view', 'students.manage', 'students.medical',
@@ -56,6 +58,7 @@ class PermissionSeeder extends Seeder
                 'timetable.view', 'attendance.view', 'attendance.manage', 'grading.view', 'results.view',
                 'finance.view', 'settings.view', 'compliance.view', 'support.view',
                 'discipline.view', 'discipline.manage',
+                'safety.view', 'safety.manage',
             ],
             'finance' => [
                 'dashboard.view', 'students.view', 'guardians.view', 'academics.view',
@@ -75,6 +78,11 @@ class PermissionSeeder extends Seeder
                 'dashboard.view', 'students.view', 'students.manage', 'guardians.view', 'staff.view',
                 'academics.view', 'timetable.view', 'attendance.view', 'attendance.manage',
                 'discipline.view', 'discipline.manage', 'discipline.appeal', 'audit.view',
+            ],
+            // The safeguarding lead owns the check file and reads incident detail.
+            'safeguarding_lead' => [
+                'dashboard.view', 'students.view', 'staff.view',
+                'safety.view', 'safety.manage', 'safety.safeguarding', 'audit.view',
             ],
             // A counsellor works with support plans, not with the gradebook.
             'counsellor' => [

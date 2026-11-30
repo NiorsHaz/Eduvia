@@ -19,6 +19,7 @@ const fr = {
         compliance: 'Conformité',
         support: 'Services aux élèves',
         discipline: 'Discipline',
+        safety: 'Sécurité',
         users: 'Utilisateurs',
         audit: 'Journal',
         groups: { school: 'Vie scolaire', academics: 'Pédagogie', admin: 'Administration' },
@@ -35,7 +36,7 @@ const fr = {
         billed: 'Facturé', collected: 'Encaissé', outstanding: 'Reste à payer', overdue: 'En retard',
         payments: 'Paiements', charges: 'Frais', receipts: 'Reçus', expenses: 'Dépenses',
     },
-    roles: { super_admin: 'Super administrateur', director: 'Directeur', academic_director: 'Directeur académique', admin_staff: 'Administration', finance: 'Comptabilité', teacher: 'Enseignant', guardian: 'Tuteur', student: 'Élève', class_supervisor: 'Professeur principal', counsellor: 'Conseiller d’éducation', dean: 'Préfet des études' },
+    roles: { super_admin: 'Super administrateur', director: 'Directeur', academic_director: 'Directeur académique', admin_staff: 'Administration', finance: 'Comptabilité', teacher: 'Enseignant', guardian: 'Tuteur', student: 'Élève', class_supervisor: 'Professeur principal', counsellor: 'Conseiller d’éducation', dean: 'Préfet des études', safeguarding_lead: 'Référent de protection' },
 };
 
 const mg = {
@@ -57,6 +58,7 @@ const mg = {
         compliance: 'Fanarahan-dalàna',
         support: 'Serivisy ho an’ny mpianatra',
         discipline: 'Fitsipika sy fifehezana',
+        safety: 'Fiarovana',
         users: 'Mpampiasa',
         audit: 'Tantarana',
         groups: { school: 'Fiainam-pianarana', academics: 'Fampianarana', admin: 'Fitantanana' },
@@ -70,7 +72,7 @@ const mg = {
     },
     attendance: { present: 'Eto', absent: 'Tsy eto', late: 'Tara', excused: 'Nahazo alalana', left_early: 'Niala aloha' },
     finance: { billed: 'Vola tokony aloa', collected: 'Vola voaray', outstanding: 'Sisa aloa', overdue: 'Tara', payments: 'Fandoavana', charges: 'Sarany', receipts: 'Rosià', expenses: 'Fandaniana' },
-    roles: { super_admin: 'Mpitantana ambony', director: 'Tale', academic_director: 'Tale mpampianatra', admin_staff: 'Fitantanana', finance: 'Vola', teacher: 'Mpampianatra', guardian: 'Mpiandraikitra', student: 'Mpianatra', class_supervisor: 'Mpampianatra lehibe', counsellor: 'Mpanolo-tsaina', dean: 'Mpitarika fitsipika' },
+    roles: { super_admin: 'Mpitantana ambony', director: 'Tale', academic_director: 'Tale mpampianatra', admin_staff: 'Fitantanana', finance: 'Vola', teacher: 'Mpampianatra', guardian: 'Mpiandraikitra', student: 'Mpianatra', class_supervisor: 'Mpampianatra lehibe', counsellor: 'Mpanolo-tsaina',  dean: 'Mpitarika fitsipika', safeguarding_lead: 'Mpitantana fiarovana' },
 };
 
 const en = {
@@ -81,6 +83,7 @@ const en = {
         reportcards: 'Report cards', finance: 'Finance', rules: 'Rules & settings', users: 'Users', staff: 'Staff',
         governance: 'Governance', compliance: 'Compliance',         support: 'Student services',
         discipline: 'Discipline',
+        safety: 'Safety',
         audit: 'Audit log', groups: { school: 'School life', academics: 'Academics', admin: 'Administration' },
     },
     common: {
@@ -92,7 +95,7 @@ const en = {
     },
     attendance: { present: 'Present', absent: 'Absent', late: 'Late', excused: 'Excused', left_early: 'Left early' },
     finance: { billed: 'Billed', collected: 'Collected', outstanding: 'Outstanding', overdue: 'Overdue', payments: 'Payments', charges: 'Charges', receipts: 'Receipts', expenses: 'Expenses' },
-    roles: { super_admin: 'Super administrator', director: 'Director', academic_director: 'Academic director', admin_staff: 'Admin staff', finance: 'Finance', teacher: 'Teacher', guardian: 'Guardian', student: 'Student', class_supervisor: 'Class supervisor', counsellor: 'Counsellor', dean: 'Dean' },
+    roles: { super_admin: 'Super administrator', director: 'Director', academic_director: 'Academic director', admin_staff: 'Admin staff', finance: 'Finance', teacher: 'Teacher', guardian: 'Guardian', student: 'Student', class_supervisor: 'Class supervisor', counsellor: 'Counsellor', dean: 'Dean', safeguarding_lead: 'Safeguarding lead' },
 };
 
 export const i18n = createI18n({

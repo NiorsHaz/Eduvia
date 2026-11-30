@@ -11,7 +11,6 @@ use App\Services\DisciplineService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class DisciplineController extends Controller
 {
@@ -71,16 +70,9 @@ class DisciplineController extends Controller
 
     public function store(Request $request)
     {
-        $incident = $this->discipline->createIncident($this->validatedIncident($request, true), $request->user());
+        $incident = $this->discipline->createIncident($this->validatedIncident($request), $request->user());
 
         return response()->json($this->discipline->payload($incident->load('student', 'category', 'reportedBy')), 201);
-    }
-
-    public function update(Request $request, DisciplineIncident $incident)
-    {
-        $incident = $this->discipline->updateIncident($incident, $this->validatedIncident($request, false), $request->user());
-
-        return $this->discipline->payload($incident->load('student', 'category', 'reportedBy'));
     }
 
     public function storeAction(Request $request, DisciplineIncident $incident)
@@ -165,19 +157,6 @@ class DisciplineController extends Controller
         return $category;
     }
 
-    public function destroyCategory(DisciplineCategory $category)
-    {
-        if ($category->incidents()->exists()) {
-            throw ValidationException::withMessages([
-                'id' => 'This category is used by incidents and cannot be deleted.',
-            ]);
-        }
-
-        $category->delete();
-
-        return response()->noContent();
-    }
-
     public function approvers()
     {
         return $this->discipline->staffWithAccounts();
@@ -228,21 +207,18 @@ class DisciplineController extends Controller
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    private function validatedIncident(Request $request, bool $creating): array
+    private function validatedIncident(Request $request): array
     {
-        $rules = [
-            'student_id' => [$creating ? 'required' : 'sometimes', 'integer', 'exists:students,id'],
-            'discipline_category_id' => [$creating ? 'required' : 'sometimes', 'integer', 'exists:discipline_categories,id'],
+        return $request->validate([
+            'student_id' => 'required|integer|exists:students,id',
+            'discipline_category_id' => 'required|integer|exists:discipline_categories,id',
             'reported_by_staff_id' => 'nullable|integer|exists:staff,id',
-            'occurred_at' => [$creating ? 'required' : 'sometimes', 'date'],
+            'occurred_at' => 'required|date',
             'location' => 'nullable|string|max:80',
-            'description' => [$creating ? 'required' : 'sometimes', 'string', 'max:4000'],
+            'description' => 'required|string|max:4000',
             'witnesses' => 'nullable|string|max:2000',
-            'status' => ['sometimes', Rule::in(DisciplineService::INCIDENT_STATUSES)],
             'term_id' => 'nullable|integer|exists:terms,id',
-        ];
-
-        return $request->validate($rules);
+        ]);
     }
 
     private function validatedCategory(Request $request, ?DisciplineCategory $category): array

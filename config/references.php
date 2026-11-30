@@ -56,7 +56,7 @@ return [
     'calendar-periods' => [
         'table' => 'calendar_periods', 'fields' => ['academic_year_id', 'type', 'title', 'start_date', 'end_date'],
         'search' => ['title'], 'filters' => ['academic_year_id'],
-        'rules' => ['academic_year_id' => 'required|integer|exists:academic_years,id', 'type' => 'in:holiday,closure,exam_window,deadline,other', 'title' => 'required|string|max:120', 'start_date' => 'required|date', 'end_date' => 'required|date|after_or_equal:start_date'],
+        'rules' => ['academic_year_id' => 'required|integer|exists:academic_years,id', 'type' => 'in:holiday,closure,exam_window,deadline,drill,other', 'title' => 'required|string|max:120', 'start_date' => 'required|date', 'end_date' => 'required|date|after_or_equal:start_date'],
         'read' => 'academics.view', 'write' => 'academics.manage',
     ],
     'classes' => [

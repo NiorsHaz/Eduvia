@@ -41,6 +41,7 @@ const routes = [
             { path: 'compliance', name: 'compliance', component: () => import('./views/Compliance.vue'), meta: { permission: 'compliance.view', lookups: ['staff'] } },
             { path: 'services', name: 'services', component: () => import('./views/StudentServices.vue'), meta: { permission: 'support.view', lookups: ['staff'] } },
             { path: 'discipline', name: 'discipline', component: () => import('./views/Discipline.vue'), meta: { permission: 'discipline.view', lookups: ['classes', 'terms', 'staff'] } },
+            { path: 'safety', name: 'safety', component: () => import('./views/Safety.vue'), meta: { permission: 'safety.view', lookups: ['staff'] } },
             { path: 'users', name: 'users', component: () => import('./views/Users.vue'), meta: { permission: 'users.manage' } },
             { path: 'audit', name: 'audit', component: () => import('./views/Audit.vue'), meta: { permission: 'audit.view' } },
         ],

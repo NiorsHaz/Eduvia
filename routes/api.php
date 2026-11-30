@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PolicyController;
 use App\Http\Controllers\Api\ReferenceController;
 use App\Http\Controllers\Api\ResultsController;
+use App\Http\Controllers\Api\SafetyController;
 use App\Http\Controllers\Api\SchoolProfileController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\StaffController;
@@ -214,6 +215,28 @@ Route::prefix('v1')->group(function () {
             Route::post('support/referrals', [SupportController::class, 'storeReferral']);
             Route::post('support/referrals/{referral}/close', [SupportController::class, 'closeReferral']);
         });
+        // ---- Safety, drills and safeguarding -----------------------------
+        Route::middleware('permission:safety.view')->group(function () {
+            Route::get('safety/plans', [SafetyController::class, 'plans']);
+            Route::get('safety/drills', [SafetyController::class, 'drills']);
+            Route::get('safety/visitors', [SafetyController::class, 'visitors']);
+            Route::get('safety/incidents', [SafetyController::class, 'incidents']);
+        });
+        Route::middleware('permission:safety.manage')->group(function () {
+            Route::post('safety/plans', [SafetyController::class, 'storePlan']);
+            Route::put('safety/plans/{plan}', [SafetyController::class, 'updatePlan']);
+            Route::post('safety/drills', [SafetyController::class, 'storeDrill']);
+            Route::post('safety/visitors', [SafetyController::class, 'signInVisitor']);
+            Route::post('safety/visitors/{visitor}/signout', [SafetyController::class, 'signOutVisitor']);
+            Route::post('safety/incidents', [SafetyController::class, 'storeIncident']);
+        });
+        // The safeguarding file is its own confidential gate: an incident's
+        // description and the check register never reach a plain safety.view holder.
+        Route::middleware('permission:safety.safeguarding')->group(function () {
+            Route::get('safety/checks', [SafetyController::class, 'checks']);
+            Route::post('safety/checks', [SafetyController::class, 'storeCheck']);
+        });
+
         // ---- Discipline --------------------------------------------------
         Route::middleware('permission:discipline.view')->group(function () {
             Route::get('discipline/incidents', [DisciplineController::class, 'index']);
@@ -225,12 +248,10 @@ Route::prefix('v1')->group(function () {
         });
         Route::middleware('permission:discipline.manage')->group(function () {
             Route::post('discipline/incidents', [DisciplineController::class, 'store']);
-            Route::put('discipline/incidents/{incident}', [DisciplineController::class, 'update']);
             Route::post('discipline/incidents/{incident}/actions', [DisciplineController::class, 'storeAction']);
             Route::get('discipline/approvers', [DisciplineController::class, 'approvers']);
             Route::post('discipline/categories', [DisciplineController::class, 'storeCategory']);
             Route::put('discipline/categories/{category}', [DisciplineController::class, 'updateCategory']);
-            Route::delete('discipline/categories/{category}', [DisciplineController::class, 'destroyCategory']);
         });
         Route::middleware('permission:discipline.appeal')->group(function () {
             Route::post('discipline/actions/{action}/appeals', [DisciplineController::class, 'storeAppeal']);

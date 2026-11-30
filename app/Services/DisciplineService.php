@@ -15,8 +15,6 @@ use Illuminate\Validation\ValidationException;
 
 class DisciplineService
 {
-    public const INCIDENT_STATUSES = ['open', 'under_review', 'decided', 'appealed', 'closed'];
-
     public function createIncident(array $data, User $actor): DisciplineIncident
     {
         $incident = DisciplineIncident::create($data + [
@@ -32,18 +30,6 @@ class DisciplineService
                 'occurred_at' => $incident->occurred_at?->toDateTimeString(),
             ])
             ->log('discipline_incident.created');
-
-        return $incident;
-    }
-
-    public function updateIncident(DisciplineIncident $incident, array $data, User $actor): DisciplineIncident
-    {
-        $incident->fill($data)->save();
-
-        activity('discipline')
-            ->performedOn($incident)
-            ->withProperties(['fields' => array_keys($data), 'status' => $incident->status])
-            ->log('discipline_incident.updated');
 
         return $incident;
     }
@@ -194,13 +180,6 @@ class DisciplineService
         return $query->paginate($perPage);
     }
 
-    public function summary(array $filters = []): array
-    {
-        $rows = $this->register(new Request($filters), 0);
-
-        return $rows->map(fn (DisciplineIncident $incident) => $this->payload($incident))->all();
-    }
-
     public function payload(DisciplineIncident $incident): array
     {
         return [
@@ -294,11 +273,6 @@ class DisciplineService
             ->orderByDesc('total')
             ->get();
 
-        $byStatus = $base()
-            ->selectRaw('i.status, count(*) as total')
-            ->groupBy('i.status')
-            ->pluck('total', 'status');
-
         $byClass = $base()
             ->join('enrollments as e', 'e.student_id', '=', 'i.student_id')
             ->join('classes as cl', 'cl.id', '=', 'e.class_id')
@@ -319,7 +293,6 @@ class DisciplineService
             'term_id' => $termId,
             'total' => (int) $byCategory->sum('total'),
             'by_category' => $byCategory,
-            'by_status' => $byStatus,
             'by_class' => $byClass,
             'consequences' => $consequences,
         ];

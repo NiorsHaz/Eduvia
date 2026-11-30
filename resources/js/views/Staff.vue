@@ -50,6 +50,14 @@ const accountOptions = [
 
 const typeLabels = Object.fromEntries(typeOptions.map((option) => [option.value, option.label]));
 
+const checkLabels = { criminal_record: 'casier judiciaire', child_protection: 'protection de l’enfance' };
+
+const checkGap = (member) => {
+    const gaps = [...(member?.safeguarding?.missing || []), ...(member?.safeguarding?.expired || [])];
+
+    return gaps.map((type) => checkLabels[type] || type).join(', ');
+};
+
 const roleOptions = computed(() => roles.value
     .filter((role) => auth.user?.roles?.includes('super_admin') || role.name !== 'super_admin')
     .map((role) => ({ label: t(`roles.${role.name}`), value: role.name })));
@@ -182,6 +190,15 @@ onMounted(load);
                         <span v-else class="badge warn">Aucun compte</span>
                     </template>
                 </Column>
+                <Column header="Protection">
+                    <template #body="{ data }">
+                        <span v-if="data.safeguarding?.ok" class="badge">À jour</span>
+                        <template v-else>
+                            <span class="badge danger">Contrôle manquant</span>
+                            <div class="hint">{{ checkGap(data) }}</div>
+                        </template>
+                    </template>
+                </Column>
                 <Column header="" style="width: 170px">
                     <template #body="{ data }">
                         <Button v-if="!data.user && canManageAccounts" label="Créer un compte" icon="pi pi-user-plus" size="small" text @click="openAccount(data)" />
@@ -193,6 +210,9 @@ onMounted(load);
 
         <Dialog v-model:visible="dialog" modal :header="'Créer un compte — ' + (target ? target.first_name + ' ' + target.last_name : '')" :style="{ width: '560px' }">
             <Message v-if="error" severity="error" :closable="false" class="mb">{{ error }}</Message>
+            <Message v-if="target && !target.safeguarding?.ok" severity="warn" :closable="false" class="mb">
+                Fiche de protection incomplète ({{ checkGap(target) }}) : régularisez le dossier avant d’ouvrir un accès.
+            </Message>
             <div class="form-grid">
                 <div class="field span-2">
                     <label>Nom affiché *</label>
