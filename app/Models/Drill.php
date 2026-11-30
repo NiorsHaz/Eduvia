@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Drill extends Model
 {
-    public const TYPES = ['fire', 'lockdown', 'shelter', 'evacuation', 'medical', 'reunification'];
+    public const TYPES = EmergencyPlan::TYPES;
 
     protected $guarded = [];
 

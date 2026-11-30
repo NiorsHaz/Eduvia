@@ -30,7 +30,7 @@ class SafetyController extends Controller
 
     public function updatePlan(Request $request, EmergencyPlan $plan)
     {
-        return $this->safety->updatePlan($plan, $this->validatedPlan($request, $plan), $request->user());
+        return $this->safety->updatePlan($plan, $this->validatedPlan($request), $request->user());
     }
 
     public function drills()
@@ -38,24 +38,41 @@ class SafetyController extends Controller
         return $this->safety->drills();
     }
 
-    /** A drill is written up: the date it was held and what it showed. */
+    /** Either a scheduled exercise, or one already held with its findings. */
     public function storeDrill(Request $request)
     {
         $data = $request->validate([
             'type' => ['required', Rule::in(Drill::TYPES)],
             'scheduled_on' => 'nullable|date',
-            'held_at' => 'required_without:scheduled_on|nullable|date',
+            'held_at' => 'nullable|date',
             'duration_minutes' => 'nullable|integer|min:1|max:600',
             'participants' => 'nullable|integer|min:0',
-            'findings' => ['required', 'string', 'max:4000'],
+            'findings' => 'nullable|string|max:4000',
         ]);
 
-        return response()->json($this->safety->recordDrill($data, $request->user()), 201);
+        $drill = $this->safety->recordDrill($data, $request->user());
+
+        return response()->json($this->safety->drillPayload($drill), 201);
     }
 
-    public function visitors(Request $request)
+    /** A scheduled drill has been held: it now needs its findings. */
+    public function markDrillHeld(Request $request, Drill $drill)
     {
-        return $this->safety->visitors($request->input('status'));
+        $data = $request->validate([
+            'held_at' => 'required|date',
+            'duration_minutes' => 'nullable|integer|min:1|max:600',
+            'participants' => 'nullable|integer|min:0',
+            'findings' => 'required|string|max:4000',
+        ]);
+
+        $drill = $this->safety->markHeld($drill, $data, $request->user());
+
+        return $this->safety->drillPayload($drill);
+    }
+
+    public function visitors()
+    {
+        return $this->safety->visitors();
     }
 
     public function signInVisitor(Request $request)
@@ -69,9 +86,7 @@ class SafetyController extends Controller
             'host_staff_id' => 'nullable|integer|exists:staff,id',
         ]);
 
-        $visitor = $this->safety->signIn($data, $request->user());
-
-        return response()->json($visitor, 201);
+        return response()->json($this->safety->signIn($data, $request->user()), 201);
     }
 
     public function signOutVisitor(Request $request, Visitor $visitor)
@@ -122,7 +137,7 @@ class SafetyController extends Controller
         return response()->json($this->safety->storeCheck($data, $request->user()), 201);
     }
 
-    private function validatedPlan(Request $request, ?EmergencyPlan $plan = null): array
+    private function validatedPlan(Request $request): array
     {
         return $request->validate([
             'type' => ['required', Rule::in(EmergencyPlan::TYPES)],

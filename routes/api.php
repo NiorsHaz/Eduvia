@@ -226,6 +226,7 @@ Route::prefix('v1')->group(function () {
             Route::post('safety/plans', [SafetyController::class, 'storePlan']);
             Route::put('safety/plans/{plan}', [SafetyController::class, 'updatePlan']);
             Route::post('safety/drills', [SafetyController::class, 'storeDrill']);
+            Route::post('safety/drills/{drill}/held', [SafetyController::class, 'markDrillHeld']);
             Route::post('safety/visitors', [SafetyController::class, 'signInVisitor']);
             Route::post('safety/visitors/{visitor}/signout', [SafetyController::class, 'signOutVisitor']);
             Route::post('safety/incidents', [SafetyController::class, 'storeIncident']);

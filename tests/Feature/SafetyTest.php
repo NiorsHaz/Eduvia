@@ -9,6 +9,7 @@ use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visitor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
@@ -108,7 +109,7 @@ class SafetyTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_a_drill_is_recorded_with_findings_and_lands_on_the_school_calendar(): void
+    public function test_a_future_drill_is_stored_as_scheduled_not_as_held_today(): void
     {
         $year = AcademicYear::create([
             'name' => '2026-2027',
@@ -120,35 +121,81 @@ class SafetyTest extends TestCase
 
         Sanctum::actingAs($this->userWith('safety.view', 'safety.manage'));
 
-        // An exercise is written up, not merely scheduled.
+        // A future date given as the exercise date is a schedule, not a drill
+        // already held, and it needs no findings yet.
+        $drill = $this->postJson('/api/v1/safety/drills', [
+            'type' => 'lockdown',
+            'held_at' => today()->addDays(10)->setTime(10, 0)->toDateTimeString(),
+        ])->assertCreated()->json();
+
+        $this->assertNull($drill['held_at']);
+        $this->assertNull($drill['findings']);
+        $this->assertSame(today()->addDays(10)->toDateString(), Carbon::parse($drill['scheduled_on'])->toDateString());
+
+        $this->getJson('/api/v1/safety/drills')->assertOk()->assertJsonPath('0.scheduled', true);
+
+        $this->assertDatabaseHas('calendar_periods', [
+            'academic_year_id' => $year->id,
+            'type' => 'drill',
+            'start_date' => today()->addDays(10)->toDateString(),
+        ]);
+    }
+
+    public function test_an_exercise_needs_findings_only_once_it_has_been_held(): void
+    {
+        AcademicYear::create([
+            'name' => '2026-2027',
+            'start_date' => today()->subMonths(3)->toDateString(),
+            'end_date' => today()->addMonths(6)->toDateString(),
+            'status' => 'active',
+            'is_current' => true,
+        ]);
+
+        Sanctum::actingAs($this->userWith('safety.view', 'safety.manage'));
+
+        // A drill that was held is written up; one with no date at all is meaningless.
         $this->postJson('/api/v1/safety/drills', ['type' => 'fire', 'held_at' => now()->toDateTimeString()])
             ->assertStatus(422)
             ->assertJsonValidationErrors('findings');
 
-        $drill = $this->postJson('/api/v1/safety/drills', [
+        $this->postJson('/api/v1/safety/drills', ['type' => 'fire'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('scheduled_on');
+
+        $this->postJson('/api/v1/safety/drills', [
             'type' => 'fire',
             'held_at' => now()->setTime(10, 0)->toDateTimeString(),
             'duration_minutes' => 12,
             'participants' => 380,
             'findings' => 'Évacuation en 12 minutes, une sortie à dégager.',
+        ])->assertCreated()->assertJsonPath('scheduled', false);
+
+        // A scheduled drill is closed with its write-up.
+        $drill = $this->postJson('/api/v1/safety/drills', [
+            'type' => 'fire',
+            'scheduled_on' => today()->addDays(5)->toDateString(),
         ])->assertCreated()->json();
 
-        $this->assertDatabaseHas('drills', [
-            'id' => $drill['id'],
-            'type' => 'fire',
+        $this->postJson('/api/v1/safety/drills/'.$drill['id'].'/held', [])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['held_at', 'findings']);
+
+        $this->postJson('/api/v1/safety/drills/'.$drill['id'].'/held', [
+            'held_at' => now()->toDateTimeString(),
+            'duration_minutes' => 12,
+            'participants' => 380,
             'findings' => 'Évacuation en 12 minutes, une sortie à dégager.',
-        ]);
+        ])->assertOk()->assertJsonPath('duration_minutes', 12);
 
-        $this->assertDatabaseHas('calendar_periods', [
-            'academic_year_id' => $year->id,
-            'type' => 'drill',
-            'start_date' => today()->toDateString(),
-        ]);
+        $this->assertDatabaseHas('drills', ['id' => $drill['id'], 'duration_minutes' => 12]);
 
-        $this->getJson('/api/v1/safety/drills')
-            ->assertOk()
-            ->assertJsonPath('0.scheduled', false)
-            ->assertJsonPath('0.duration_minutes', 12);
+        // A completed drill cannot be closed twice.
+        $this->postJson('/api/v1/safety/drills/'.$drill['id'].'/held', [
+            'held_at' => now()->toDateTimeString(),
+            'findings' => 'Encore un retour.',
+        ])->assertStatus(422);
+
+        $this->getJson('/api/v1/safety/drills')->assertOk();
     }
 
     public function test_a_visit_is_open_until_the_front_desk_signs_it_out(): void
@@ -164,7 +211,7 @@ class SafetyTest extends TestCase
 
         $this->assertDatabaseHas('visitors', ['id' => $visitor['id'], 'checked_out_at' => null]);
 
-        $this->getJson('/api/v1/safety/visitors?status=open')
+        $this->getJson('/api/v1/safety/visitors')
             ->assertOk()
             ->assertJsonPath('0.open', true)
             ->assertJsonPath('0.host', 'Fara Rakotomalala');
@@ -176,7 +223,7 @@ class SafetyTest extends TestCase
         // A closed visit cannot be closed twice.
         $this->postJson('/api/v1/safety/visitors/'.$visitor['id'].'/signout')->assertStatus(422);
 
-        $this->getJson('/api/v1/safety/visitors?status=open')->assertOk()->assertJsonCount(0);
+        $this->getJson('/api/v1/safety/visitors')->assertOk()->assertJsonPath('0.open', false);
     }
 
     public function test_an_expired_or_missing_check_is_flagged_on_the_staff_list(): void

@@ -145,6 +145,15 @@ const drills = ref([]);
 const drillDialog = ref(false);
 const drillForm = ref({});
 const drillError = ref('');
+const heldDialog = ref(false);
+const heldForm = ref({});
+const heldDrill = ref(null);
+const heldError = ref('');
+
+const drillModes = [
+    { label: 'Programmé', value: 'scheduled' },
+    { label: 'Réalisé', value: 'held' },
+];
 
 async function loadDrills() {
     try {
@@ -158,8 +167,8 @@ function openDrill() {
     drillError.value = '';
     drillForm.value = {
         type: 'fire',
-        scheduled_on: null,
-        held_at: new Date(),
+        mode: 'scheduled',
+        when: new Date(),
         duration_minutes: null,
         participants: null,
         findings: '',
@@ -170,20 +179,53 @@ function openDrill() {
 async function saveDrill() {
     saving.value = true;
     drillError.value = '';
+    const held = drillForm.value.mode === 'held';
     try {
         await api.post('/safety/drills', {
             type: drillForm.value.type,
-            scheduled_on: iso(drillForm.value.scheduled_on),
-            held_at: isoTime(drillForm.value.held_at),
+            scheduled_on: held ? null : iso(drillForm.value.when),
+            held_at: held ? isoTime(drillForm.value.when) : null,
             duration_minutes: drillForm.value.duration_minutes || null,
             participants: drillForm.value.participants || null,
-            findings: drillForm.value.findings,
+            findings: drillForm.value.findings || null,
         });
         toast.add({ severity: 'success', summary: 'Exercice enregistré', life: 2500 });
         drillDialog.value = false;
         await loadDrills();
     } catch (e) {
         drillError.value = firstError(e);
+    } finally {
+        saving.value = false;
+    }
+}
+
+function openHeld(drill) {
+    heldError.value = '';
+    heldDrill.value = drill;
+    heldForm.value = {
+        held_at: new Date(),
+        duration_minutes: drill.duration_minutes,
+        participants: drill.participants,
+        findings: '',
+    };
+    heldDialog.value = true;
+}
+
+async function saveHeld() {
+    saving.value = true;
+    heldError.value = '';
+    try {
+        await api.post(`/safety/drills/${heldDrill.value.id}/held`, {
+            held_at: isoTime(heldForm.value.held_at),
+            duration_minutes: heldForm.value.duration_minutes || null,
+            participants: heldForm.value.participants || null,
+            findings: heldForm.value.findings,
+        });
+        toast.add({ severity: 'success', summary: 'Exercice clôturé', life: 2500 });
+        heldDialog.value = false;
+        await loadDrills();
+    } catch (e) {
+        heldError.value = firstError(e);
     } finally {
         saving.value = false;
     }
@@ -311,22 +353,6 @@ const checkDialog = ref(false);
 const checkForm = ref({});
 const checkError = ref('');
 
-const missingState = computed(() => {
-    const state = {};
-    lookups.staff.forEach((member) => {
-        state[member.id] = { missing: ['criminal_record', 'child_protection'], expired: [], ok: false };
-    });
-    checks.value.forEach((check) => {
-        if (!state[check.staff_id]) return;
-        if (check.expired) state[check.staff_id].expired.push(check.type);
-        else state[check.staff_id].missing = state[check.staff_id].missing.filter((type) => type !== check.type);
-    });
-    Object.values(state).forEach((row) => {
-        row.ok = row.missing.length === 0 && row.expired.length === 0;
-    });
-    return state;
-});
-
 async function loadChecks() {
     if (!mayReadChecks.value) return;
     try {
@@ -450,6 +476,11 @@ onMounted(async () => {
                             <Column header="Enseignements">
                                 <template #body="{ data }"><span class="small">{{ data.findings }}</span></template>
                             </Column>
+                            <Column v-if="writable" header="" style="width: 150px">
+                                <template #body="{ data }">
+                                    <Button v-if="data.scheduled" label="Réalisé" size="small" text @click="openHeld(data)" />
+                                </template>
+                            </Column>
                         </DataTable>
                     </div>
                 </TabPanel>
@@ -542,11 +573,6 @@ onMounted(async () => {
                             <div class="grow"></div>
                             <Button label="Enregistrer un contrôle" icon="pi pi-plus" size="small" @click="openCheck" />
                         </div>
-                        <div class="flex gap-2 wrap" style="margin-bottom: 10px">
-                            <span v-for="member in lookups.staff" :key="member.id" v-show="!missingState[member.id]?.ok" class="badge danger">
-                                {{ member.first_name }} {{ member.last_name }} — incomplet
-                            </span>
-                        </div>
                         <DataTable :value="checks" dataKey="id" size="small" stripedRows emptyMessage="Aucun contrôle enregistré">
                             <Column header="Membre du personnel">
                                 <template #body="{ data }">{{ data.staff_name || '—' }}</template>
@@ -593,15 +619,38 @@ onMounted(async () => {
                 <div class="field"><label>Type *</label>
                     <Select v-model="drillForm.type" :options="planTypes" optionLabel="label" optionValue="value" fluid />
                 </div>
-                <div class="field"><label>Date de l’exercice</label><DatePicker v-model="drillForm.held_at" showTime dateFormat="dd/mm/yy" fluid /></div>
-                <div class="field"><label>Programmé pour</label><DatePicker v-model="drillForm.scheduled_on" dateFormat="dd/mm/yy" showIcon fluid /></div>
+                <div class="field"><label>Statut *</label>
+                    <Select v-model="drillForm.mode" :options="drillModes" optionLabel="label" optionValue="value" fluid />
+                </div>
+                <div class="field span-2">
+                    <label>{{ drillForm.mode === 'held' ? 'Réalisé le *' : 'Programmé pour *' }}</label>
+                    <DatePicker v-model="drillForm.when" :showTime="drillForm.mode === 'held'" dateFormat="dd/mm/yy" fluid />
+                </div>
                 <div class="field"><label>Durée (min)</label><InputText v-model="drillForm.duration_minutes" type="number" fluid /></div>
                 <div class="field"><label>Participants</label><InputText v-model="drillForm.participants" type="number" fluid /></div>
-                <div class="field span-2"><label>Enseignements *</label><Textarea v-model="drillForm.findings" rows="4" autoResize fluid /></div>
+                <div class="field span-2">
+                    <label>Enseignements {{ drillForm.mode === 'held' ? '*' : '(facultatif)' }}</label>
+                    <Textarea v-model="drillForm.findings" rows="4" autoResize fluid />
+                </div>
             </div>
             <template #footer>
                 <Button label="Annuler" text severity="secondary" @click="drillDialog = false" />
                 <Button label="Enregistrer" icon="pi pi-check" :loading="saving" @click="saveDrill" />
+            </template>
+        </Dialog>
+
+        <!-- Drill held -->
+        <Dialog v-model:visible="heldDialog" modal header="Clôturer l’exercice" :style="{ width: '560px' }">
+            <Message v-if="heldError" severity="error" :closable="false" class="mb">{{ heldError }}</Message>
+            <div class="form-grid">
+                <div class="field span-2"><label>Réalisé le *</label><DatePicker v-model="heldForm.held_at" showTime dateFormat="dd/mm/yy" fluid /></div>
+                <div class="field"><label>Durée (min)</label><InputText v-model="heldForm.duration_minutes" type="number" fluid /></div>
+                <div class="field"><label>Participants</label><InputText v-model="heldForm.participants" type="number" fluid /></div>
+                <div class="field span-2"><label>Enseignements *</label><Textarea v-model="heldForm.findings" rows="4" autoResize fluid /></div>
+            </div>
+            <template #footer>
+                <Button label="Annuler" text severity="secondary" @click="heldDialog = false" />
+                <Button label="Enregistrer" icon="pi pi-check" :loading="saving" @click="saveHeld" />
             </template>
         </Dialog>
 

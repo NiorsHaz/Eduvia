@@ -9,6 +9,7 @@ use App\Models\SafeguardingCheck;
 use App\Models\SafetyIncident;
 use App\Models\User;
 use App\Models\Visitor;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -19,7 +20,7 @@ use Illuminate\Validation\ValidationException;
  */
 class SafetyService
 {
-    public const TYPE_LABELS = [
+    private const DRILL_LABELS = [
         'fire' => 'incendie',
         'lockdown' => 'confinement',
         'shelter' => 'mise à l’abri',
@@ -41,8 +42,7 @@ class SafetyService
                 'version' => $plan->version,
                 'approved_on' => $plan->approved_on?->toDateString(),
                 'reviewed_on' => $plan->reviewed_on?->toDateString(),
-                'overdue_review' => $plan->reviewed_on === null
-                    || $plan->reviewed_on->lt(today()->subMonths(12)),
+                'overdue_review' => $plan->reviewed_on === null || $plan->reviewed_on->lt(today()->subMonths(12)),
                 'notes' => $plan->notes,
             ])->all();
     }
@@ -80,48 +80,94 @@ class SafetyService
             ->orderByRaw('COALESCE(held_at, scheduled_on) desc')
             ->orderByDesc('id')
             ->get()
-            ->map(fn (Drill $drill) => [
-                'id' => $drill->id,
-                'type' => $drill->type,
-                'scheduled_on' => $drill->scheduled_on?->toDateString(),
-                'held_at' => $drill->held_at?->toDateTimeString(),
-                'duration_minutes' => $drill->duration_minutes,
-                'participants' => $drill->participants,
-                'findings' => $drill->findings,
-                'scheduled' => $drill->held_at === null,
-            ])->all();
+            ->map(fn (Drill $drill) => $this->drillPayload($drill))
+            ->all();
+    }
+
+    public function drillPayload(Drill $drill): array
+    {
+        return [
+            'id' => $drill->id,
+            'type' => $drill->type,
+            'scheduled_on' => $drill->scheduled_on?->toDateString(),
+            'held_at' => $drill->held_at?->toDateTimeString(),
+            'duration_minutes' => $drill->duration_minutes,
+            'participants' => $drill->participants,
+            'findings' => $drill->findings,
+            'scheduled' => $drill->held_at === null,
+        ];
     }
 
     /**
-     * Recording a drill writes it into the school calendar too, so the drill
-     * schedule lives in calendar_periods with the other dated commitments.
+     * A drill enters the register either as a scheduled exercise or as one
+     * already held and written up. A future date is always a schedule, never a
+     * held drill, and the findings only become mandatory once it has been held.
      */
     public function recordDrill(array $data, User $actor): Drill
     {
-        return DB::transaction(function () use ($data, $actor) {
-            $date = $data['scheduled_on'] ?? $data['held_at'] ?? null;
-            $periodId = $date ? $this->calendarPeriod($data['type'], $date) : null;
+        if (filled($data['held_at'] ?? null) && Carbon::parse($data['held_at'])->isFuture()) {
+            $data['scheduled_on'] = $data['scheduled_on'] ?? Carbon::parse($data['held_at'])->toDateString();
+            $data['held_at'] = null;
+        }
 
+        if (blank($data['scheduled_on'] ?? null) && blank($data['held_at'] ?? null)) {
+            throw ValidationException::withMessages([
+                'scheduled_on' => 'Indiquez la date de l’exercice ou celle à laquelle il est programmé.',
+            ]);
+        }
+
+        if (filled($data['held_at'] ?? null) && blank($data['findings'] ?? null)) {
+            throw ValidationException::withMessages([
+                'findings' => 'Un exercice réalisé doit être accompagné de ses enseignements.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($data, $actor) {
             $drill = Drill::create($data + [
-                'calendar_period_id' => $periodId,
+                'calendar_period_id' => $this->calendarPeriod($data['scheduled_on'] ?? $data['held_at'] ?? null, $data['type']),
                 'recorded_by' => $actor->id,
             ]);
 
-            activity('safety')
-                ->performedOn($drill)
-                ->withProperties([
-                    'type' => $drill->type,
-                    'held' => $drill->held_at !== null,
-                    'has_findings' => filled($drill->findings),
-                ])
-                ->log('drill.recorded');
+            $this->auditDrill($drill, 'drill.recorded');
 
             return $drill;
         });
     }
 
-    private function calendarPeriod(string $type, string $date): ?int
+    /** Completing a scheduled drill: from here on it needs its findings. */
+    public function markHeld(Drill $drill, array $data, User $actor): Drill
     {
+        if ($drill->held_at !== null) {
+            throw ValidationException::withMessages([
+                'drill' => 'Cet exercice est déjà enregistré comme réalisé.',
+            ]);
+        }
+
+        $drill->fill($data + ['held_at' => now()])->save();
+
+        $this->auditDrill($drill, 'drill.held');
+
+        return $drill;
+    }
+
+    private function auditDrill(Drill $drill, string $event): void
+    {
+        activity('safety')
+            ->performedOn($drill)
+            ->withProperties([
+                'type' => $drill->type,
+                'held' => $drill->held_at !== null,
+                'has_findings' => filled($drill->findings),
+            ])
+            ->log($event);
+    }
+
+    private function calendarPeriod(?string $date, string $type): ?int
+    {
+        if (! $date) {
+            return null;
+        }
+
         $yearId = AcademicYear::query()->where('is_current', true)->value('id')
             ?? AcademicYear::query()->orderByDesc('start_date')->value('id');
 
@@ -132,24 +178,18 @@ class SafetyService
         return DB::table('calendar_periods')->insertGetId([
             'academic_year_id' => $yearId,
             'type' => 'drill',
-            'title' => 'Exercice de sécurité — '.$this->typeLabel($type),
+            'title' => 'Exercice de sécurité — '.(self::DRILL_LABELS[$type] ?? $type),
             'start_date' => substr($date, 0, 10),
             'end_date' => substr($date, 0, 10),
             'created_at' => now(),
         ]);
     }
 
-    public function typeLabel(?string $type): string
-    {
-        return self::TYPE_LABELS[$type] ?? (string) $type;
-    }
-
     /** The front desk log: open visits first, then the history. */
-    public function visitors(?string $status = null): array
+    public function visitors(): array
     {
         return Visitor::query()
             ->with('host:id,first_name,last_name')
-            ->when($status === 'open', fn ($query) => $query->whereNull('checked_out_at'))
             ->orderByRaw('checked_out_at IS NOT NULL')
             ->orderByDesc('checked_in_at')
             ->limit(200)
@@ -257,7 +297,7 @@ class SafetyService
 
     public function checks(): array
     {
-        $today = today()->startOfDay();
+        $today = today();
 
         return SafeguardingCheck::query()
             ->with('staff:id,first_name,last_name')
@@ -305,37 +345,23 @@ class SafetyService
             ->whereIn('staff_id', $staffIds)
             ->get(['staff_id', 'type', 'expires_on']);
 
-        $today = today()->startOfDay();
-
         $summary = [];
+
         foreach ($staffIds as $id) {
-            $summary[$id] = ['missing' => [], 'expired' => [], 'ok' => true];
-        }
+            $missing = [];
+            $expired = [];
 
-        foreach ($checks as $check) {
-            if (! isset($summary[$check->staff_id])) {
-                continue;
-            }
-
-            $expired = $check->expires_on !== null && $check->expires_on->lt($today);
-
-            if ($expired) {
-                $summary[$check->staff_id]['expired'][] = $check->type;
-            }
-        }
-
-        foreach ($summary as $id => $state) {
             foreach (SafeguardingCheck::MANDATORY as $type) {
                 $onFile = $checks->where('staff_id', $id)->where('type', $type);
 
                 if ($onFile->isEmpty()) {
-                    $summary[$id]['missing'][] = $type;
+                    $missing[] = $type;
+                } elseif ($onFile->every(fn ($check) => $check->expires_on !== null && $check->expires_on->lt(today()))) {
+                    $expired[] = $type;
                 }
             }
 
-            $summary[$id]['missing'] = array_values(array_unique($summary[$id]['missing']));
-            $summary[$id]['expired'] = array_values(array_unique($summary[$id]['expired']));
-            $summary[$id]['ok'] = $summary[$id]['missing'] === [] && $summary[$id]['expired'] === [];
+            $summary[$id] = ['missing' => $missing, 'expired' => $expired, 'ok' => $missing === [] && $expired === []];
         }
 
         return $summary;
