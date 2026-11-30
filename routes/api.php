@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\SchoolProfileController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\Api\StudentController;
+use App\Http\Controllers\Api\SupportController;
 use App\Http\Controllers\Api\TimetableController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Middleware\EnsureAccountIsActive;
@@ -185,6 +186,39 @@ Route::prefix('v1')->group(function () {
             Route::post('policies', [PolicyController::class, 'store']);
             Route::put('policies/{policy}', [PolicyController::class, 'update']);
             Route::post('policies/{policy}/versions', [PolicyController::class, 'storeVersion']);
+        });
+
+        // ---- Student services and support --------------------------------
+        // Teachers read accommodations through the gradebook and roll-call payloads;
+        // plans and referrals need support.view, counselling sessions need
+        // support.confidential.
+        Route::middleware('permission:support.view')->group(function () {
+            Route::get('support/plans', [SupportController::class, 'index']);
+            Route::get('support/plans/{plan}', [SupportController::class, 'show']);
+            Route::get('support/reviews', [SupportController::class, 'reviews']);
+            Route::get('support/referrals', [SupportController::class, 'referrals']);
+        });
+        // Counselling itself is confidential: who is being followed is not
+        // visible to a plain support.view holder.
+        Route::get('support/sessions', [SupportController::class, 'sessions'])
+            ->middleware('permission:support.confidential');
+        Route::middleware('permission:support.manage')->group(function () {
+            Route::post('support/plans', [SupportController::class, 'store']);
+            Route::put('support/plans/{plan}', [SupportController::class, 'update']);
+            Route::post('support/plans/{plan}/goals', [SupportController::class, 'storeGoal']);
+            Route::put('support/goals/{goal}', [SupportController::class, 'updateGoal']);
+            Route::post('support/plans/{plan}/accommodations', [SupportController::class, 'storeAccommodation']);
+            Route::delete('support/accommodations/{accommodation}', [SupportController::class, 'destroyAccommodation']);
+            Route::post('support/sessions', [SupportController::class, 'storeSession']);
+            Route::post('support/referrals', [SupportController::class, 'storeReferral']);
+            Route::post('support/referrals/{referral}/close', [SupportController::class, 'closeReferral']);
+        });
+        // Health records keep their existing medical gate.
+        Route::middleware('permission:students.medical')->group(function () {
+            Route::get('support/immunizations', [SupportController::class, 'immunizations']);
+            Route::post('support/immunizations', [SupportController::class, 'storeImmunization']);
+            Route::get('support/medications', [SupportController::class, 'medications']);
+            Route::post('support/medications', [SupportController::class, 'storeMedication']);
         });
 
         // ---- Finance -----------------------------------------------------

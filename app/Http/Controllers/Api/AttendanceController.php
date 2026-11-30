@@ -9,12 +9,16 @@ use App\Models\AttendanceSession;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 use App\Services\AttendanceService;
+use App\Services\SupportPlanService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 class AttendanceController extends Controller
 {
-    public function __construct(private readonly AttendanceService $attendance) {}
+    public function __construct(
+        private readonly AttendanceService $attendance,
+        private readonly SupportPlanService $support,
+    ) {}
 
     public function index(Request $request)
     {
@@ -63,6 +67,8 @@ class AttendanceController extends Controller
             'students' => $students,
             'session' => $session,
             'records' => $records,
+            // Accommodation types only — never the plan behind them.
+            'accommodations' => $this->support->accommodations($students->pluck('id')->all()),
             'term' => $class->academicYear?->terms()->whereDate('start_date', '<=', $data['date'])->whereDate('end_date', '>=', $data['date'])->first(),
         ];
     }

@@ -16,7 +16,8 @@ const canSeeFinance = computed(() => can('finance.view'));
 const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 const firstName = computed(() => (auth.user?.name || '').split(' ')[0] || '');
 const canSeeCompliance = computed(() => can('compliance.view') && !!data.value?.compliance);
-const quickCols = computed(() => (2 + (canSeeFinance.value ? 1 : 0) + (canSeeCompliance.value ? 1 : 0)));
+const canSeeSupport = computed(() => can('support.view') && !!data.value?.support);
+const quickCols = computed(() => (2 + (canSeeFinance.value ? 1 : 0) + (canSeeCompliance.value ? 1 : 0) + (canSeeSupport.value ? 1 : 0)));
 
 const attendance = computed(() => {
     const rows = data.value?.attendance_today || {};
@@ -152,6 +153,15 @@ onMounted(async () => {
                     <div class="hint">
                         {{ data?.compliance?.overdue ?? 0 }} échéance(s) en retard · {{ data?.compliance?.due_soon ?? 0 }} sous 30 jours
                         <span v-if="data?.compliance?.insurance_expiring"> · {{ data.compliance.insurance_expiring }} assurance(s) à renouveler</span>
+                    </div>
+                </div>
+            </div>
+            <div v-if="canSeeSupport" class="card quick" @click="router.push({ name: 'services' })">
+                <i class="pi pi-heart"></i>
+                <div>
+                    <strong>Services aux élèves</strong>
+                    <div class="hint">
+                        {{ data?.support?.reviews_due ?? 0 }} revue(s) de plan à traiter · {{ data?.support?.referrals_open ?? 0 }} orientation(s) ouverte(s)
                     </div>
                 </div>
             </div>

@@ -16,7 +16,16 @@ const toast = useToast();
 const classId = ref(null);
 const selectedDate = ref(new Date());
 const roster = ref([]);
+const accommodations = ref({});
 const statuses = ref({});
+
+const accommodationLabels = {
+    extended_time: 'Temps majoré',
+    reader: 'Lecteur',
+    rest_breaks: 'Pauses',
+    assistive_tech: 'Outils num.',
+    modified_material: 'Supports adaptés',
+};
 const lateMinutes = ref({});
 const sessions = ref([]);
 const justifications = ref([]);
@@ -37,6 +46,7 @@ async function loadRoster() {
     try {
         const data = await api.get('/attendance/roster', { class_id: classId.value, date: isoDate(selectedDate.value) });
         roster.value = data.students || [];
+        accommodations.value = data.accommodations || {};
         const next = {};
         const nextLate = {};
         (data.students || []).forEach((student) => {
@@ -145,7 +155,14 @@ watch([classId, selectedDate], () => {
 
             <DataTable :value="roster" :loading="loading" size="small" stripedRows emptyMessage="Aucun élève dans cette classe">
                 <Column header="Élève">
-                    <template #body="{ data }">{{ data.last_name }} {{ data.first_name }}</template>
+                    <template #body="{ data }">
+                        <div>{{ data.last_name }} {{ data.first_name }}</div>
+                        <div v-if="accommodations[data.id]?.length" class="chips">
+                            <span v-for="item in accommodations[data.id]" :key="item.type + item.applies_to" class="badge gray">
+                                {{ accommodationLabels[item.type] || item.type }}
+                            </span>
+                        </div>
+                    </template>
                 </Column>
                 <Column field="student_number" header="N°" style="width: 150px" />
                 <Column header="Statut" style="width: 180px">
@@ -192,4 +209,6 @@ watch([classId, selectedDate], () => {
 <style scoped>
 .just-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .just-row:last-child { border-bottom: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.chips .badge { font-size: 10px; padding: 1px 6px; }
 </style>

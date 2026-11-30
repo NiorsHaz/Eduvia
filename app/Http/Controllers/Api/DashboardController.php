@@ -15,11 +15,14 @@ use App\Models\Policy;
 use App\Models\Staff;
 use App\Models\Student;
 use App\Models\Term;
+use App\Services\SupportPlanService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
+    public function __construct(private readonly SupportPlanService $support) {}
+
     public function index(Request $request)
     {
         $year = AcademicYear::current() ?? AcademicYear::orderByDesc('start_date')->first();
@@ -82,6 +85,9 @@ class DashboardController extends Controller
                 ->whereDate('review_due_on', '<=', today()->addDays(30)->toDateString())->count(),
         ] : null;
 
+        // Support plan reviews are confidential work: no summary without support.view.
+        $support = $request->user()?->can('support.view') ? $this->support->summary() : null;
+
         $recent = \Spatie\Activitylog\Models\Activity::with('causer')
             ->latest()->limit(8)->get()
             ->map(fn ($a) => [
@@ -109,6 +115,7 @@ class DashboardController extends Controller
             'needs_support' => $needsSupport,
             'pending_promotions' => $pendingPromotions,
             'compliance' => $compliance,
+            'support' => $support,
             'recent_activity' => $recent,
             'enrollment_by_level' => $enrollmentTrend,
         ];

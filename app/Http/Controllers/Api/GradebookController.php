@@ -14,6 +14,7 @@ use App\Models\Student;
 use App\Models\Term;
 use App\Services\GradeCalculator;
 use App\Services\PolicyService;
+use App\Services\SupportPlanService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -23,6 +24,7 @@ class GradebookController extends Controller
     public function __construct(
         private readonly GradeCalculator $calculator,
         private readonly PolicyService $policies,
+        private readonly SupportPlanService $support,
     ) {}
 
     public function index(Request $request)
@@ -86,6 +88,8 @@ class GradebookController extends Controller
             'assessment' => $assessment,
             'students' => $students,
             'grades' => $grades,
+            // A teacher sees "extended time" on the sheet but cannot open the plan.
+            'accommodations' => $this->support->accommodations($students->pluck('id')->all()),
             'locked' => $assessment->status === 'validated',
         ];
     }

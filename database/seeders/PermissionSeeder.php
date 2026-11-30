@@ -27,6 +27,7 @@ class PermissionSeeder extends Seeder
             'settings.view', 'settings.manage',
             'governance.view', 'governance.manage',
             'compliance.view', 'compliance.manage',
+            'support.view', 'support.manage', 'support.confidential',
             'users.manage', 'audit.view',
             'portal.view',
         ];
@@ -45,12 +46,13 @@ class PermissionSeeder extends Seeder
                 'attendance.view', 'attendance.manage', 'grading.view', 'grading.manage', 'grading.validate',
                 'results.view', 'results.manage', 'finance.view', 'settings.view', 'audit.view',
                 'governance.view', 'compliance.view',
+                'support.view', 'support.manage', 'support.confidential',
             ],
             'admin_staff' => [
                 'dashboard.view', 'students.view', 'students.manage', 'students.medical',
                 'guardians.view', 'guardians.manage', 'staff.view', 'academics.view', 'academics.manage',
                 'timetable.view', 'attendance.view', 'attendance.manage', 'grading.view', 'results.view',
-                'finance.view', 'settings.view', 'compliance.view',
+                'finance.view', 'settings.view', 'compliance.view', 'support.view',
             ],
             'finance' => [
                 'dashboard.view', 'students.view', 'guardians.view', 'academics.view',
@@ -63,6 +65,11 @@ class PermissionSeeder extends Seeder
             'class_supervisor' => [
                 'dashboard.view', 'students.view', 'academics.view', 'timetable.view',
                 'attendance.view', 'attendance.manage', 'grading.view', 'results.view',
+            ],
+            // A counsellor works with support plans, not with the gradebook.
+            'counsellor' => [
+                'dashboard.view', 'students.view', 'guardians.view', 'staff.view', 'attendance.view',
+                'support.view', 'support.manage', 'support.confidential',
             ],
             'guardian' => ['portal.view'],
             'student' => ['portal.view'],

@@ -40,6 +40,19 @@ const linkForm = ref({ relationship: 'mother', can_view_academic: true, can_view
 const enrollForm = ref({});
 const healthForm = ref({});
 
+const supportPlans = ref([]);
+
+const supportTypes = { iep: 'PPS', counselling: 'Suivi psychologique', gifted: 'Haut potentiel', language: 'Soutien linguistique', temporary: 'Aménagement temporaire' };
+const supportStatuses = { draft: 'Brouillon', active: 'Actif', under_review: 'En révision', closed: 'Clôturé' };
+const supportStatusClass = { draft: 'gray', active: '', under_review: 'warn', closed: 'gray' };
+const accommodationLabels = {
+    extended_time: 'Temps majoré',
+    reader: 'Lecteur / scripteur',
+    rest_breaks: 'Pauses',
+    assistive_tech: 'Outils numériques',
+    modified_material: 'Supports adaptés',
+};
+
 const student = computed(() => data.value?.student);
 const balance = computed(() => data.value?.balance);
 const classOptions = computed(() => lookups.classes.map((c) => ({ label: className(c.id), value: c.id })));
@@ -49,6 +62,11 @@ async function load() {
     try {
         data.value = await api.get(`/students/${route.params.id}`);
         healthForm.value = { ...(data.value.health || {}) };
+
+        if (can('support.view')) {
+            const plans = await api.get('/support/plans', { student_id: route.params.id, per_page: 50 });
+            supportPlans.value = plans.data || [];
+        }
     } catch (e) {
         toast.add({ severity: 'error', summary: 'Erreur', detail: firstError(e), life: 5000 });
     } finally {
@@ -194,6 +212,7 @@ onMounted(load);
                 <Tab value="profile">Profil</Tab>
                 <Tab value="guardians">Tuteurs</Tab>
                 <Tab value="enrollment">Scolarité</Tab>
+                <Tab v-if="can('support.view')" value="support">Accompagnement</Tab>
                 <Tab value="finance">Finances</Tab>
             </TabList>
             <TabPanels>
@@ -264,6 +283,39 @@ onMounted(load);
                             <Column header="Fin"><template #body="{ data: row }">{{ row.end_date ? date(row.end_date) : 'En cours' }}</template></Column>
                             <Column field="status" header="Statut" />
                             <Column field="outcome" header="Décision" />
+                        </DataTable>
+                    </div>
+                </TabPanel>
+
+                <TabPanel v-if="can('support.view')" value="support">
+                    <div class="card">
+                        <div class="flex justify-between items-center" style="margin-bottom: 12px">
+                            <h3 class="section-title" style="margin: 0">Plans d’accompagnement</h3>
+                            <Button label="Services aux élèves" icon="pi pi-heart" size="small" outlined @click="router.push({ name: 'services' })" />
+                        </div>
+                        <DataTable :value="supportPlans" size="small" stripedRows emptyMessage="Aucun plan pour cet élève">
+                            <Column header="Type">
+                                <template #body="{ data: row }">{{ supportTypes[row.type] || row.type }}</template>
+                            </Column>
+                            <Column header="Statut">
+                                <template #body="{ data: row }">
+                                    <span class="badge" :class="supportStatusClass[row.status]">{{ supportStatuses[row.status] || row.status }}</span>
+                                </template>
+                            </Column>
+                            <Column header="Aménagements">
+                                <template #body="{ data: row }">
+                                    <span v-for="item in row.accommodations" :key="item.id" class="badge gray" style="margin-right: 4px">
+                                        {{ accommodationLabels[item.type] || item.type }}
+                                    </span>
+                                    <span v-if="!row.accommodations?.length" class="muted">—</span>
+                                </template>
+                            </Column>
+                            <Column header="Revue">
+                                <template #body="{ data: row }">{{ date(row.review_on) }}</template>
+                            </Column>
+                            <Column header="Responsable">
+                                <template #body="{ data: row }">{{ row.owner || '—' }}</template>
+                            </Column>
                         </DataTable>
                     </div>
                 </TabPanel>

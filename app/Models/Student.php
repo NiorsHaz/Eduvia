@@ -51,6 +51,21 @@ class Student extends Model
         return $this->hasMany(Enrollment::class);
     }
 
+    public function supportPlans(): HasMany
+    {
+        return $this->hasMany(SupportPlan::class)->orderByDesc('started_on');
+    }
+
+    public function immunizations(): HasMany
+    {
+        return $this->hasMany(Immunization::class)->orderByDesc('administered_on');
+    }
+
+    public function medicationAdministrations(): HasMany
+    {
+        return $this->hasMany(MedicationAdministration::class)->orderByDesc('given_at');
+    }
+
     public function currentEnrollment(): HasOne
     {
         return $this->hasOne(Enrollment::class)->whereNull('end_date')->where('status', 'active');

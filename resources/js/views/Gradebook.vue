@@ -33,6 +33,15 @@ const sheet = ref(null);
 const sheetRows = ref([]);
 const selectedAssessment = ref(null);
 
+// Support accommodations are surfaced as types only: the plan itself stays closed.
+const accommodationLabels = {
+    extended_time: 'Temps majoré',
+    reader: 'Lecteur',
+    rest_breaks: 'Pauses',
+    assistive_tech: 'Outils num.',
+    modified_material: 'Supports adaptés',
+};
+
 const classOptions = computed(() => lookups.classes.map((c) => ({ label: className(c.id), value: c.id })));
 const termOptions = computed(() => lookups.terms.map((t) => ({ label: t.name, value: t.id })));
 const assignments = computed(() => classDetail.value?.subjects || []);
@@ -109,6 +118,7 @@ async function openSheet(assessment) {
         return {
             student_id: student.id,
             name: `${student.last_name} ${student.first_name}`,
+            accommodations: (data.accommodations || {})[student.id] || [],
             status: grade?.status || 'not_graded',
             score: grade?.score !== undefined && grade?.score !== null ? Number(grade.score) : null,
             comment: grade?.comment || '',
@@ -252,7 +262,17 @@ watch([termId, subjectId], load);
             <Message v-if="error" severity="error" :closable="false" class="mb">{{ error }}</Message>
             <Message v-if="sheet?.locked" severity="warn" :closable="false" class="mb">Évaluation validée : les notes sont verrouillées.</Message>
             <DataTable :value="sheetRows" size="small" scrollable>
-                <Column field="name" header="Élève" />
+                <Column header="Élève">
+                    <template #body="{ data }">
+                        <div>{{ data.name }}</div>
+                        <div v-if="data.accommodations.length" class="chips">
+                            <span v-for="item in data.accommodations" :key="item.type + item.applies_to" class="badge gray">
+                                {{ accommodationLabels[item.type] || item.type }}
+                                <template v-if="item.applies_to !== 'both'"> · {{ item.applies_to === 'exams' ? 'examen' : 'classe' }}</template>
+                            </span>
+                        </div>
+                    </template>
+                </Column>
                 <Column header="Statut" style="width: 160px">
                     <template #body="{ data }">
                         <Select v-model="data.status" :options="[{label:'Noté',value:'graded'},{label:'Absent',value:'absent'},{label:'Justifié',value:'excused'},{label:'Non noté',value:'not_graded'}]" optionLabel="label" optionValue="value" size="small" fluid :disabled="sheet?.locked" />
@@ -277,4 +297,6 @@ watch([termId, subjectId], load);
 
 <style scoped>
 .mb { margin-bottom: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.chips .badge { font-size: 10px; padding: 1px 6px; }
 </style>
