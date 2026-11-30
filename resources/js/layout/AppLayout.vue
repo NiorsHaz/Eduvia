@@ -38,6 +38,7 @@ const nav = computed(() => [
         { name: 'staff', label: t('nav.staff'), icon: 'pi pi-briefcase', permission: 'staff.view' },
         { name: 'attendance', label: t('nav.attendance'), icon: 'pi pi-calendar-clock', permission: 'attendance.view' },
         { name: 'services', label: t('nav.support'), icon: 'pi pi-heart', permission: 'support.view' },
+        { name: 'discipline', label: t('nav.discipline'), icon: 'pi pi-exclamation-triangle', permission: 'discipline.view' },
         { name: 'timetable', label: t('nav.timetable'), icon: 'pi pi-calendar', permission: 'timetable.view' },
     ] },
     { group: t('nav.groups.academics'), items: [

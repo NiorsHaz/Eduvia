@@ -28,6 +28,7 @@ class PermissionSeeder extends Seeder
             'governance.view', 'governance.manage',
             'compliance.view', 'compliance.manage',
             'support.view', 'support.manage', 'support.confidential',
+            'discipline.view', 'discipline.manage', 'discipline.appeal',
             'users.manage', 'audit.view',
             'portal.view',
         ];
@@ -47,12 +48,14 @@ class PermissionSeeder extends Seeder
                 'results.view', 'results.manage', 'finance.view', 'settings.view', 'audit.view',
                 'governance.view', 'compliance.view',
                 'support.view', 'support.manage', 'support.confidential',
+                'discipline.view', 'discipline.manage', 'discipline.appeal',
             ],
             'admin_staff' => [
                 'dashboard.view', 'students.view', 'students.manage', 'students.medical',
                 'guardians.view', 'guardians.manage', 'staff.view', 'academics.view', 'academics.manage',
                 'timetable.view', 'attendance.view', 'attendance.manage', 'grading.view', 'results.view',
                 'finance.view', 'settings.view', 'compliance.view', 'support.view',
+                'discipline.view', 'discipline.manage',
             ],
             'finance' => [
                 'dashboard.view', 'students.view', 'guardians.view', 'academics.view',
@@ -65,6 +68,13 @@ class PermissionSeeder extends Seeder
             'class_supervisor' => [
                 'dashboard.view', 'students.view', 'academics.view', 'timetable.view',
                 'attendance.view', 'attendance.manage', 'grading.view', 'results.view',
+                'discipline.view',
+            ],
+            // A dean runs behaviour and due process; no finance, no gradebook.
+            'dean' => [
+                'dashboard.view', 'students.view', 'students.manage', 'guardians.view', 'staff.view',
+                'academics.view', 'timetable.view', 'attendance.view', 'attendance.manage',
+                'discipline.view', 'discipline.manage', 'discipline.appeal', 'audit.view',
             ],
             // A counsellor works with support plans, not with the gradebook.
             'counsellor' => [

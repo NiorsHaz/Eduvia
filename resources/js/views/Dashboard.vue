@@ -17,7 +17,8 @@ const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'nu
 const firstName = computed(() => (auth.user?.name || '').split(' ')[0] || '');
 const canSeeCompliance = computed(() => can('compliance.view') && !!data.value?.compliance);
 const canSeeSupport = computed(() => can('support.view') && !!data.value?.support);
-const quickCols = computed(() => (2 + (canSeeFinance.value ? 1 : 0) + (canSeeCompliance.value ? 1 : 0) + (canSeeSupport.value ? 1 : 0)));
+const canSeeDiscipline = computed(() => can('discipline.view') && !!data.value?.discipline);
+const quickCols = computed(() => (2 + (canSeeFinance.value ? 1 : 0) + (canSeeCompliance.value ? 1 : 0) + (canSeeSupport.value ? 1 : 0) + (canSeeDiscipline.value ? 1 : 0)));
 
 const attendance = computed(() => {
     const rows = data.value?.attendance_today || {};
@@ -162,6 +163,16 @@ onMounted(async () => {
                     <strong>Services aux élèves</strong>
                     <div class="hint">
                         {{ data?.support?.reviews_due ?? 0 }} revue(s) de plan à traiter · {{ data?.support?.referrals_open ?? 0 }} orientation(s) ouverte(s)
+                    </div>
+                </div>
+            </div>
+            <div v-if="canSeeDiscipline" class="card quick" @click="router.push({ name: 'discipline' })">
+                <i class="pi pi-exclamation-triangle"></i>
+                <div>
+                    <strong>Discipline</strong>
+                    <div class="hint">
+                        {{ data?.discipline?.open_incidents ?? 0 }} dossier(s) ouvert(s) · {{ data?.discipline?.appeals_open ?? 0 }} appel(s) en cours
+                        <span v-if="data?.discipline?.monitored_students"> · {{ data.discipline.monitored_students }} élève(s) à surveiller</span>
                     </div>
                 </div>
             </div>

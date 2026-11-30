@@ -15,13 +15,17 @@ use App\Models\Policy;
 use App\Models\Staff;
 use App\Models\Student;
 use App\Models\Term;
+use App\Services\DisciplineService;
 use App\Services\SupportPlanService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function __construct(private readonly SupportPlanService $support) {}
+    public function __construct(
+        private readonly SupportPlanService $support,
+        private readonly DisciplineService $discipline,
+    ) {}
 
     public function index(Request $request)
     {
@@ -88,6 +92,9 @@ class DashboardController extends Controller
         // Support plan reviews are confidential work: no summary without support.view.
         $support = $request->user()?->can('support.view') ? $this->support->summary() : null;
 
+        // Discipline is its own permission: no counts at all without discipline.view.
+        $discipline = $request->user()?->can('discipline.view') ? $this->discipline->summaryCounts() : null;
+
         $recent = \Spatie\Activitylog\Models\Activity::with('causer')
             ->latest()->limit(8)->get()
             ->map(fn ($a) => [
@@ -116,6 +123,7 @@ class DashboardController extends Controller
             'pending_promotions' => $pendingPromotions,
             'compliance' => $compliance,
             'support' => $support,
+            'discipline' => $discipline,
             'recent_activity' => $recent,
             'enrollment_by_level' => $enrollmentTrend,
         ];

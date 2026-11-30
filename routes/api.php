@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\ChargeController;
 use App\Http\Controllers\Api\ClassroomController;
 use App\Http\Controllers\Api\ComplianceController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DisciplineController;
 use App\Http\Controllers\Api\ExpenseController;
 use App\Http\Controllers\Api\FeeController;
 use App\Http\Controllers\Api\FinanceReportController;
@@ -213,6 +214,29 @@ Route::prefix('v1')->group(function () {
             Route::post('support/referrals', [SupportController::class, 'storeReferral']);
             Route::post('support/referrals/{referral}/close', [SupportController::class, 'closeReferral']);
         });
+        // ---- Discipline --------------------------------------------------
+        Route::middleware('permission:discipline.view')->group(function () {
+            Route::get('discipline/incidents', [DisciplineController::class, 'index']);
+            Route::get('discipline/incidents/{incident}', [DisciplineController::class, 'show']);
+            Route::get('discipline/categories', [DisciplineController::class, 'categories']);
+            Route::get('discipline/watchlist', [DisciplineController::class, 'watchlist']);
+            Route::get('discipline/stats', [DisciplineController::class, 'stats']);
+            Route::get('discipline/export', [DisciplineController::class, 'export']);
+        });
+        Route::middleware('permission:discipline.manage')->group(function () {
+            Route::post('discipline/incidents', [DisciplineController::class, 'store']);
+            Route::put('discipline/incidents/{incident}', [DisciplineController::class, 'update']);
+            Route::post('discipline/incidents/{incident}/actions', [DisciplineController::class, 'storeAction']);
+            Route::get('discipline/approvers', [DisciplineController::class, 'approvers']);
+            Route::post('discipline/categories', [DisciplineController::class, 'storeCategory']);
+            Route::put('discipline/categories/{category}', [DisciplineController::class, 'updateCategory']);
+            Route::delete('discipline/categories/{category}', [DisciplineController::class, 'destroyCategory']);
+        });
+        Route::middleware('permission:discipline.appeal')->group(function () {
+            Route::post('discipline/actions/{action}/appeals', [DisciplineController::class, 'storeAppeal']);
+            Route::post('discipline/appeals/{appeal}/close', [DisciplineController::class, 'closeAppeal']);
+        });
+
         // Health records keep their existing medical gate.
         Route::middleware('permission:students.medical')->group(function () {
             Route::get('support/immunizations', [SupportController::class, 'immunizations']);
