@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\ComplianceController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DisciplineController;
 use App\Http\Controllers\Api\ExpenseController;
+use App\Http\Controllers\Api\FacilityController;
 use App\Http\Controllers\Api\FeeController;
 use App\Http\Controllers\Api\FinanceReportController;
 use App\Http\Controllers\Api\GradebookController;
@@ -236,6 +237,24 @@ Route::prefix('v1')->group(function () {
         Route::middleware('permission:safety.safeguarding')->group(function () {
             Route::get('safety/checks', [SafetyController::class, 'checks']);
             Route::post('safety/checks', [SafetyController::class, 'storeCheck']);
+        });
+
+        // ---- Facilities, works and maintenance ---------------------------
+        Route::middleware('permission:facilities.view')->group(function () {
+            Route::get('facilities/work-orders', [FacilityController::class, 'workOrders']);
+            Route::get('facilities/utilisation', [FacilityController::class, 'utilisation']);
+            Route::get('facilities/maintenance', [FacilityController::class, 'maintenance']);
+            Route::get('facilities/inspections', [FacilityController::class, 'inspections']);
+            Route::get('facilities/assets', [FacilityController::class, 'assets']);
+        });
+        Route::middleware('permission:facilities.manage')->group(function () {
+            Route::post('facilities/work-orders', [FacilityController::class, 'storeWorkOrder']);
+            Route::post('facilities/work-orders/{order}/transition', [FacilityController::class, 'transitionWorkOrder']);
+            Route::post('facilities/maintenance', [FacilityController::class, 'storeMaintenance']);
+            Route::put('facilities/maintenance/{task}', [FacilityController::class, 'updateMaintenance']);
+            Route::post('facilities/inspections', [FacilityController::class, 'storeInspection']);
+            Route::post('facilities/assets', [FacilityController::class, 'storeAsset']);
+            Route::put('facilities/assets/{asset}', [FacilityController::class, 'updateAsset']);
         });
 
         // ---- Discipline --------------------------------------------------

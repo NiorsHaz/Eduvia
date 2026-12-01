@@ -20,6 +20,7 @@ const fr = {
         support: 'Services aux élèves',
         discipline: 'Discipline',
         safety: 'Sécurité',
+        facilities: 'Locaux & maintenance',
         users: 'Utilisateurs',
         audit: 'Journal',
         groups: { school: 'Vie scolaire', academics: 'Pédagogie', admin: 'Administration' },
@@ -59,6 +60,7 @@ const mg = {
         support: 'Serivisy ho an’ny mpianatra',
         discipline: 'Fitsipika sy fifehezana',
         safety: 'Fiarovana',
+        facilities: 'Trano sy fikojakojana',
         users: 'Mpampiasa',
         audit: 'Tantarana',
         groups: { school: 'Fiainam-pianarana', academics: 'Fampianarana', admin: 'Fitantanana' },
@@ -84,6 +86,7 @@ const en = {
         governance: 'Governance', compliance: 'Compliance',         support: 'Student services',
         discipline: 'Discipline',
         safety: 'Safety',
+        facilities: 'Facilities',
         audit: 'Audit log', groups: { school: 'School life', academics: 'Academics', admin: 'Administration' },
     },
     common: {

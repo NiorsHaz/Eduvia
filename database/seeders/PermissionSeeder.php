@@ -30,6 +30,7 @@ class PermissionSeeder extends Seeder
             'support.view', 'support.manage', 'support.confidential',
             'discipline.view', 'discipline.manage', 'discipline.appeal',
             'safety.view', 'safety.manage', 'safety.safeguarding',
+            'facilities.view', 'facilities.manage',
             'users.manage', 'audit.view',
             'portal.view',
         ];
@@ -59,6 +60,7 @@ class PermissionSeeder extends Seeder
                 'finance.view', 'settings.view', 'compliance.view', 'support.view',
                 'discipline.view', 'discipline.manage',
                 'safety.view', 'safety.manage',
+                'facilities.view', 'facilities.manage',
             ],
             'finance' => [
                 'dashboard.view', 'students.view', 'guardians.view', 'academics.view',

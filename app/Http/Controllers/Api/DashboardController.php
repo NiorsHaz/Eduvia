@@ -16,6 +16,7 @@ use App\Models\Staff;
 use App\Models\Student;
 use App\Models\Term;
 use App\Services\DisciplineService;
+use App\Services\FacilityService;
 use App\Services\SupportPlanService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,7 @@ class DashboardController extends Controller
     public function __construct(
         private readonly SupportPlanService $support,
         private readonly DisciplineService $discipline,
+        private readonly FacilityService $facilities,
     ) {}
 
     public function index(Request $request)
@@ -95,6 +97,9 @@ class DashboardController extends Controller
         // Discipline is its own permission: no counts at all without discipline.view.
         $discipline = $request->user()?->can('discipline.view') ? $this->discipline->summaryCounts() : null;
 
+        // Works are facilities-only; another department's backlog is not theirs to see.
+        $facilities = $request->user()?->can('facilities.view') ? $this->facilities->summaryCounts() : null;
+
         $recent = \Spatie\Activitylog\Models\Activity::with('causer')
             ->latest()->limit(8)->get()
             ->map(fn ($a) => [
@@ -124,6 +129,7 @@ class DashboardController extends Controller
             'compliance' => $compliance,
             'support' => $support,
             'discipline' => $discipline,
+            'facilities' => $facilities,
             'recent_activity' => $recent,
             'enrollment_by_level' => $enrollmentTrend,
         ];

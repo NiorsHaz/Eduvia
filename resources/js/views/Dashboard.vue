@@ -18,7 +18,8 @@ const firstName = computed(() => (auth.user?.name || '').split(' ')[0] || '');
 const canSeeCompliance = computed(() => can('compliance.view') && !!data.value?.compliance);
 const canSeeSupport = computed(() => can('support.view') && !!data.value?.support);
 const canSeeDiscipline = computed(() => can('discipline.view') && !!data.value?.discipline);
-const quickCols = computed(() => (2 + (canSeeFinance.value ? 1 : 0) + (canSeeCompliance.value ? 1 : 0) + (canSeeSupport.value ? 1 : 0) + (canSeeDiscipline.value ? 1 : 0)));
+const canSeeFacilities = computed(() => can('facilities.view') && !!data.value?.facilities);
+const quickCols = computed(() => (2 + (canSeeFinance.value ? 1 : 0) + (canSeeCompliance.value ? 1 : 0) + (canSeeSupport.value ? 1 : 0) + (canSeeDiscipline.value ? 1 : 0) + (canSeeFacilities.value ? 1 : 0)));
 
 const attendance = computed(() => {
     const rows = data.value?.attendance_today || {};
@@ -173,6 +174,16 @@ onMounted(async () => {
                     <div class="hint">
                         {{ data?.discipline?.open_incidents ?? 0 }} dossier(s) ouvert(s) · {{ data?.discipline?.appeals_open ?? 0 }} appel(s) en cours
                         <span v-if="data?.discipline?.monitored_students"> · {{ data.discipline.monitored_students }} élève(s) à surveiller</span>
+                    </div>
+                </div>
+            </div>
+            <div v-if="canSeeFacilities" class="card quick" @click="router.push({ name: 'facilities' })">
+                <i class="pi pi-building"></i>
+                <div>
+                    <strong>Locaux & maintenance</strong>
+                    <div class="hint">
+                        {{ data?.facilities?.open_orders ?? 0 }} bon(s) ouvert(s) · {{ data?.facilities?.overdue_orders ?? 0 }} en retard
+                        <span v-if="data?.facilities?.inspections_due"> · {{ data.facilities.inspections_due }} contrôle(s) sous 30 jours</span>
                     </div>
                 </div>
             </div>
