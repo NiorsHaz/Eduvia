@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AttendanceController;
+use App\Http\Controllers\Api\ActivityController;
 use App\Http\Controllers\Api\AuditController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ChargeController;
@@ -255,6 +256,25 @@ Route::prefix('v1')->group(function () {
             Route::post('facilities/inspections', [FacilityController::class, 'storeInspection']);
             Route::post('facilities/assets', [FacilityController::class, 'storeAsset']);
             Route::put('facilities/assets/{asset}', [FacilityController::class, 'updateAsset']);
+        });
+
+        // ---- Activities (co-curricular) ---------------------------------
+        Route::middleware('permission:activities.view')->group(function () {
+            Route::get('activities', [ActivityController::class, 'index']);
+            Route::get('activities/{activity}/members', [ActivityController::class, 'members']);
+            Route::get('activities/{activity}/events', [ActivityController::class, 'events']);
+            Route::get('activities/events/{event}/consents', [ActivityController::class, 'consents']);
+            Route::get('activities/eligibility', [ActivityController::class, 'checkEligibility']);
+            Route::get('students/{student}/activities', [ActivityController::class, 'studentActivities']);
+        });
+        Route::middleware('permission:activities.manage')->group(function () {
+            Route::post('activities', [ActivityController::class, 'store']);
+            Route::put('activities/{activity}', [ActivityController::class, 'update']);
+            Route::post('activities/{activity}/members', [ActivityController::class, 'addMember']);
+            Route::delete('activities/members/{member}', [ActivityController::class, 'removeMember']);
+            Route::post('activities/{activity}/events', [ActivityController::class, 'storeEvent']);
+            Route::put('activities/events/{event}', [ActivityController::class, 'updateEvent']);
+            Route::post('activities/events/{event}/consents', [ActivityController::class, 'recordConsent']);
         });
 
         // ---- Discipline --------------------------------------------------

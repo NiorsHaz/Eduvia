@@ -41,6 +41,7 @@ const enrollForm = ref({});
 const healthForm = ref({});
 
 const supportPlans = ref([]);
+const activities = ref([]);
 
 const supportTypes = { iep: 'PPS', counselling: 'Suivi psychologique', gifted: 'Haut potentiel', language: 'Soutien linguistique', temporary: 'Aménagement temporaire' };
 const supportStatuses = { draft: 'Brouillon', active: 'Actif', under_review: 'En révision', closed: 'Clôturé' };
@@ -66,6 +67,13 @@ async function load() {
         if (can('support.view')) {
             const plans = await api.get('/support/plans', { student_id: route.params.id, per_page: 50 });
             supportPlans.value = plans.data || [];
+        }
+        if (can('activities.view')) {
+            try {
+                activities.value = await api.get(`/students/${route.params.id}/activities`);
+            } catch (e) {
+                activities.value = [];
+            }
         }
     } catch (e) {
         toast.add({ severity: 'error', summary: 'Erreur', detail: firstError(e), life: 5000 });
@@ -213,6 +221,7 @@ onMounted(load);
                 <Tab value="guardians">Tuteurs</Tab>
                 <Tab value="enrollment">Scolarité</Tab>
                 <Tab v-if="can('support.view')" value="support">Accompagnement</Tab>
+                <Tab v-if="can('activities.view')" value="activities">Activités</Tab>
                 <Tab value="finance">Finances</Tab>
             </TabList>
             <TabPanels>
@@ -316,6 +325,19 @@ onMounted(load);
                             <Column header="Responsable">
                                 <template #body="{ data: row }">{{ row.owner || '—' }}</template>
                             </Column>
+                        </DataTable>
+                    </div>
+                </TabPanel>
+
+                <TabPanel v-if="can('activities.view')" value="activities">
+                    <div class="card">
+                        <DataTable :value="activities" size="small" stripedRows emptyMessage="Aucune activité">
+                            <Column field="activity" header="Activité" />
+                            <Column field="type" header="Type" />
+                            <Column field="role" header="Rôle" />
+                            <Column header="Inscrit le"><template #body="{ data: row }">{{ date(row.joined_on) }}</template></Column>
+                            <Column header="Statut"><template #body="{ data: row }">{{ row.active ? 'Actif' : 'Terminé' }}</template></Column>
+                            <Column header="Éligibilité"><template #body="{ data: row }"><span :class="row.eligibility_ok ? 'badge' : 'badge danger'">{{ row.eligibility_ok ? 'OK' : (row.ineligibility_reason || 'Non éligible') }}</span></template></Column>
                         </DataTable>
                     </div>
                 </TabPanel>

@@ -48,6 +48,8 @@ class ReferenceSeeder extends Seeder
             ['finance.refund_director_threshold', 'finance', 'Seuil de remboursement (directeur)', 'integer', null, 0, ['school']],
             ['finance.parent_can_download_receipts', 'finance', 'Les parents peuvent télécharger les reçus', 'boolean', null, true, ['school']],
             ['finance.block_report_card_if_overdue', 'finance', 'Bloquer le bulletin en cas d’impayé', 'boolean', null, false, ['school', 'level']],
+            ['activities.min_average', 'activities', 'Moyenne minimale pour participer', 'decimal', null, 10, ['school', 'level']],
+            ['activities.max_unexcused_absences', 'activities', 'Absences non justifiées maximales', 'integer', null, 10, ['school', 'level']],
         ];
 
         foreach ($definitions as [$key, $module, $label, $type, $allowed, $default, $scopes]) {

@@ -21,6 +21,7 @@ const fr = {
         discipline: 'Discipline',
         safety: 'Sécurité',
         facilities: 'Locaux & maintenance',
+        activities: 'Activités parascolaires',
         users: 'Utilisateurs',
         audit: 'Journal',
         groups: { school: 'Vie scolaire', academics: 'Pédagogie', admin: 'Administration' },
@@ -36,6 +37,15 @@ const fr = {
     finance: {
         billed: 'Facturé', collected: 'Encaissé', outstanding: 'Reste à payer', overdue: 'En retard',
         payments: 'Paiements', charges: 'Frais', receipts: 'Reçus', expenses: 'Dépenses',
+    },
+    activities: {
+        title: 'Activités parascolaires', tabActivities: 'Activités', tabMembers: 'Membres', tabEvents: 'Sorties & événements', tabConsents: 'Consentements',
+        titleCol: 'Titre', type: 'Type', term: 'Trimestre', advisor: 'Encadrant', members: 'Membres', events: 'Événements', fee: 'Cotisation',
+        newActivity: 'Nouvelle activité', capacity: 'Capacité', description: 'Description', student: 'Élève', role: 'Rôle', joinedOn: 'Inscrit le',
+        eligibility: 'Éligibilité', eligible: 'Éligible', ineligible: 'Non éligible', checkEligibility: 'Vérifier l\'éligibilité', addMember: 'Ajouter un membre',
+        selectActivity: 'Choisir une activité', selectEvent: 'Choisir un événement', startsAt: 'Début', endsAt: 'Fin', location: 'Lieu', transport: 'Transport',
+        status: 'Statut', consents: 'Consentements', addEvent: 'Nouvelle sortie', notes: 'Notes', recordConsent: 'Enregistrer un consentement',
+        guardian: 'Tuteur', signedAt: 'Signé le', medicalSnapshot: 'Fiche médicale',
     },
     roles: { super_admin: 'Super administrateur', director: 'Directeur', academic_director: 'Directeur académique', admin_staff: 'Administration', finance: 'Comptabilité', teacher: 'Enseignant', guardian: 'Tuteur', student: 'Élève', class_supervisor: 'Professeur principal', counsellor: 'Conseiller d’éducation', dean: 'Préfet des études', safeguarding_lead: 'Référent de protection' },
 };
@@ -61,6 +71,7 @@ const mg = {
         discipline: 'Fitsipika sy fifehezana',
         safety: 'Fiarovana',
         facilities: 'Trano sy fikojakojana',
+        activities: 'Asa ivelan\'ny kilasy',
         users: 'Mpampiasa',
         audit: 'Tantarana',
         groups: { school: 'Fiainam-pianarana', academics: 'Fampianarana', admin: 'Fitantanana' },
@@ -87,6 +98,7 @@ const en = {
         discipline: 'Discipline',
         safety: 'Safety',
         facilities: 'Facilities',
+        activities: 'Extracurricular',
         audit: 'Audit log', groups: { school: 'School life', academics: 'Academics', admin: 'Administration' },
     },
     common: {
