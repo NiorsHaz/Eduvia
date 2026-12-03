@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Activity extends Model
 {
     public const TYPES = ['sport', 'club', 'trip', 'event'];
-    public const STATUSES = ['planned', 'ready', 'held', 'cancelled'];
 
     protected $guarded = [];
 

@@ -295,26 +295,28 @@ class ActivityService
         return $event;
     }
 
+    /**
+     * Merge the request first, then judge the merged event: a call that attaches
+     * the risk assessment and asks for "ready" at once must not be judged on the
+     * row as it was before the request.
+     */
     public function updateEvent(ActivityEvent $event, array $data, User $actor): ActivityEvent
     {
-        if (isset($data['status']) && $data['status'] === 'ready') {
+        $event->fill($data);
+
+        if ($event->isDirty('status') && $event->status === 'ready') {
             $blockers = $this->readyBlockers(
                 $event,
                 ActivityMember::query()->where('activity_id', $event->activity_id)->whereNull('left_on')->pluck('student_id')->all(),
                 ActivityConsent::query()->where('event_id', $event->id)->pluck('student_id')->all()
             );
-            // recompute with merged data
-            if (isset($data['risk_assessment_document_id'])) {
-                $event->risk_assessment_document_id = $data['risk_assessment_document_id'];
-            }
-            if (count($blockers) > 0) {
-                throw ValidationException::withMessages([
-                    'status' => implode(' ', $blockers),
-                ]);
+
+            if ($blockers !== []) {
+                throw ValidationException::withMessages(['status' => implode(' ', $blockers)]);
             }
         }
 
-        $event->fill($data)->save();
+        $event->save();
 
         activity('activities')
             ->performedOn($event)
@@ -381,14 +383,5 @@ class ActivityService
                 'eligibility_ok' => $m->eligibility_ok,
                 'ineligibility_reason' => $m->ineligibility_reason,
             ])->all();
-    }
-
-    public function summaryCounts(): array
-    {
-        return [
-            'activities' => Activity::query()->where('is_active', true)->count(),
-            'members' => ActivityMember::query()->whereNull('left_on')->count(),
-            'events_upcoming' => ActivityEvent::query()->where('starts_at', '>=', now())->count(),
-        ];
     }
 }
