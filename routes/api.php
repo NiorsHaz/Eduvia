@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\ChargeController;
 use App\Http\Controllers\Api\ClassroomController;
 use App\Http\Controllers\Api\CommunicationController;
 use App\Http\Controllers\Api\ComplianceController;
+use App\Http\Controllers\Api\ConferenceController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DisciplineController;
 use App\Http\Controllers\Api\ExpenseController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Api\GradebookController;
 use App\Http\Controllers\Api\GuardianController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PolicyController;
+use App\Http\Controllers\Api\PortalController;
 use App\Http\Controllers\Api\ReferenceController;
 use App\Http\Controllers\Api\ResultsController;
 use App\Http\Controllers\Api\SafetyController;
@@ -292,6 +294,37 @@ Route::prefix('v1')->group(function () {
         });
         Route::post('comms/announcements', [CommunicationController::class, 'storeAnnouncement'])
             ->middleware('permission:announcements.manage');
+
+        // ---- Family portal -------------------------------------------------
+        // portal.view is only the door: each child's link flags are checked again
+        // inside the service, so an id in the URL grants nothing on its own.
+        Route::prefix('portal')->middleware('permission:portal.view')->group(function () {
+            Route::get('me', [PortalController::class, 'me']);
+            Route::get('children', [PortalController::class, 'children']);
+            Route::get('children/{student}/attendance', [PortalController::class, 'attendance']);
+            Route::get('children/{student}/grades', [PortalController::class, 'grades']);
+            Route::get('children/{student}/report-cards', [PortalController::class, 'reportCards']);
+            Route::get('children/{student}/invoices', [PortalController::class, 'invoices']);
+            Route::get('children/{student}/receipts', [PortalController::class, 'receipts']);
+            Route::get('announcements', [PortalController::class, 'announcements']);
+            Route::get('meetings', [PortalController::class, 'meetings']);
+            Route::post('conferences/{slot}/book', [PortalController::class, 'bookConference']);
+            Route::post('conference-bookings/{booking}/cancel', [PortalController::class, 'cancelBooking']);
+            Route::get('complaints', [PortalController::class, 'complaints']);
+            Route::post('complaints', [PortalController::class, 'storeComplaint']);
+        });
+
+        Route::middleware('permission:conferences.manage')->group(function () {
+            Route::get('conferences/slots', [ConferenceController::class, 'slots']);
+            Route::post('conferences/slots', [ConferenceController::class, 'storeSlot']);
+            Route::get('conferences/bookings', [ConferenceController::class, 'bookings']);
+        });
+
+        Route::middleware('permission:complaints.manage')->group(function () {
+            Route::get('complaints', [ConferenceController::class, 'complaints']);
+            Route::post('complaints/{complaint}/respond', [ConferenceController::class, 'respond']);
+            Route::post('complaints/{complaint}/escalate', [ConferenceController::class, 'escalate']);
+        });
 
         // ---- Discipline --------------------------------------------------
         Route::middleware('permission:discipline.view')->group(function () {

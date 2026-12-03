@@ -10,6 +10,7 @@ const routes = [
         component: () => import('./layout/AppLayout.vue'),
         children: [
             { path: '', name: 'dashboard', component: () => import('./views/Dashboard.vue'), meta: { permission: 'dashboard.view' } },
+            { path: 'portal', name: 'portal', component: () => import('./views/Portal.vue'), meta: { permission: 'portal.view' } },
             { path: 'students', name: 'students', component: () => import('./views/Students.vue'), meta: { permission: 'students.view', lookups: ['classes', 'student-categories'] } },
             { path: 'students/:id', name: 'student', component: () => import('./views/StudentDetail.vue'), meta: { permission: 'students.view', lookups: ['classes'] } },
             { path: 'guardians', name: 'guardians', component: () => import('./views/Guardians.vue'), meta: { permission: 'guardians.view' } },
@@ -45,6 +46,7 @@ const routes = [
             { path: 'facilities', name: 'facilities', component: () => import('./views/Facilities.vue'), meta: { permission: 'facilities.view', lookups: ['rooms', 'buildings', 'staff'] } },
             { path: 'activities', name: 'activities', component: () => import('./views/Activities.vue'), meta: { permission: 'activities.view', lookups: ['staff', 'terms'] } },
             { path: 'communications', name: 'communications', component: () => import('./views/Communications.vue'), meta: { permission: 'comms.view', lookups: ['classes', 'levels'] } },
+            { path: 'conferences', name: 'conferences', component: () => import('./views/Conferences.vue'), meta: { permission: 'conferences.manage', lookups: ['staff', 'terms'] } },
             { path: 'users', name: 'users', component: () => import('./views/Users.vue'), meta: { permission: 'users.manage' } },
             { path: 'audit', name: 'audit', component: () => import('./views/Audit.vue'), meta: { permission: 'audit.view' } },
         ],
@@ -66,7 +68,9 @@ router.beforeEach(async (to) => {
     if (!auth.user) return { name: 'login' };
 
     if (to.meta.permission && !can(to.meta.permission)) {
-        return { name: 'dashboard' };
+        // Families hold portal.view and nothing else: sending them to the dashboard
+        // would bounce straight back here and loop.
+        return can('portal.view') ? { name: 'portal' } : { name: 'dashboard' };
     }
 
     // Load only the reference lists this screen declares (plus the year shown in the

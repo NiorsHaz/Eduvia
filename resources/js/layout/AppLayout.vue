@@ -31,6 +31,9 @@ const roleLabel = computed(() => auth.user?.roles?.[0] || '');
 const initials = computed(() => (auth.user?.name || '?').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase());
 
 const nav = computed(() => [
+    { group: t('nav.groups.portal'), items: [
+        { name: 'portal', label: t('nav.portal'), icon: 'pi pi-home', permission: 'portal.view' },
+    ] },
     { group: t('nav.groups.school'), items: [
         { name: 'dashboard', label: t('nav.dashboard'), icon: 'pi pi-th-large', permission: 'dashboard.view' },
         { name: 'students', label: t('nav.students'), icon: 'pi pi-users', permission: 'students.view' },
@@ -55,6 +58,7 @@ const nav = computed(() => [
         { name: 'compliance', label: t('nav.compliance'), icon: 'pi pi-shield', permission: 'compliance.view' },
         { name: 'facilities', label: t('nav.facilities'), icon: 'pi pi-building', permission: 'facilities.view' },
         { name: 'communications', label: t('nav.comms'), icon: 'pi pi-send', permission: 'comms.view' },
+        { name: 'conferences', label: t('nav.conferences'), icon: 'pi pi-calendar-plus', permission: 'conferences.manage' },
         { name: 'settings', label: t('nav.rules'), icon: 'pi pi-sliders-h', permission: 'settings.view' },
         { name: 'users', label: t('nav.users'), icon: 'pi pi-user-plus', permission: 'users.manage' },
         { name: 'audit', label: t('nav.audit'), icon: 'pi pi-history', permission: 'audit.view' },
