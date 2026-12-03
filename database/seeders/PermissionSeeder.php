@@ -32,6 +32,7 @@ class PermissionSeeder extends Seeder
             'safety.view', 'safety.manage', 'safety.safeguarding',
             'facilities.view', 'facilities.manage',
             'activities.view', 'activities.manage',
+            'comms.view', 'comms.send', 'announcements.manage',
             'users.manage', 'audit.view',
             'portal.view',
         ];
@@ -53,6 +54,7 @@ class PermissionSeeder extends Seeder
                 'support.view', 'support.manage', 'support.confidential',
                 'discipline.view', 'discipline.manage', 'discipline.appeal',
                 'safety.view', 'safety.manage', 'safety.safeguarding',
+                'comms.view',
             ],
             'admin_staff' => [
                 'dashboard.view', 'students.view', 'students.manage', 'students.medical',
@@ -63,10 +65,12 @@ class PermissionSeeder extends Seeder
                 'safety.view', 'safety.manage',
                 'facilities.view', 'facilities.manage',
                 'activities.view', 'activities.manage',
+                'comms.view', 'comms.send', 'announcements.manage',
             ],
             'finance' => [
                 'dashboard.view', 'students.view', 'guardians.view', 'academics.view',
                 'finance.view', 'finance.manage', 'finance.approve', 'audit.view',
+                'comms.view', 'comms.send',
             ],
             'teacher' => [
                 'dashboard.view', 'students.view', 'academics.view', 'timetable.view',
@@ -82,6 +86,7 @@ class PermissionSeeder extends Seeder
                 'dashboard.view', 'students.view', 'students.manage', 'guardians.view', 'staff.view',
                 'academics.view', 'timetable.view', 'attendance.view', 'attendance.manage',
                 'discipline.view', 'discipline.manage', 'discipline.appeal', 'audit.view',
+                'comms.view', 'comms.send',
             ],
             // The safeguarding lead owns the check file and reads incident detail.
             'safeguarding_lead' => [

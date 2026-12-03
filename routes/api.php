@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AuditController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ChargeController;
 use App\Http\Controllers\Api\ClassroomController;
+use App\Http\Controllers\Api\CommunicationController;
 use App\Http\Controllers\Api\ComplianceController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DisciplineController;
@@ -276,6 +277,21 @@ Route::prefix('v1')->group(function () {
             Route::put('activities/events/{event}', [ActivityController::class, 'updateEvent']);
             Route::post('activities/events/{event}/consents', [ActivityController::class, 'recordConsent']);
         });
+
+        // ---- Communications ---------------------------------------------
+        Route::middleware('permission:comms.view')->group(function () {
+            Route::get('comms/templates', [CommunicationController::class, 'templates']);
+            Route::get('comms/outbox', [CommunicationController::class, 'outbox']);
+            Route::get('comms/announcements', [CommunicationController::class, 'announcements']);
+        });
+        Route::middleware('permission:comms.send')->group(function () {
+            Route::post('comms/templates', [CommunicationController::class, 'storeTemplate']);
+            Route::put('comms/templates/{template}', [CommunicationController::class, 'updateTemplate']);
+            Route::post('comms/templates/{template}/approve', [CommunicationController::class, 'approveTemplate']);
+            Route::post('comms/messages/{message}/retry', [CommunicationController::class, 'retry']);
+        });
+        Route::post('comms/announcements', [CommunicationController::class, 'storeAnnouncement'])
+            ->middleware('permission:announcements.manage');
 
         // ---- Discipline --------------------------------------------------
         Route::middleware('permission:discipline.view')->group(function () {

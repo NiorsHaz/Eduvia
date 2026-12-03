@@ -54,6 +54,7 @@ const nav = computed(() => [
         { name: 'governance', label: t('nav.governance'), icon: 'pi pi-flag', permission: 'governance.view' },
         { name: 'compliance', label: t('nav.compliance'), icon: 'pi pi-shield', permission: 'compliance.view' },
         { name: 'facilities', label: t('nav.facilities'), icon: 'pi pi-building', permission: 'facilities.view' },
+        { name: 'communications', label: t('nav.comms'), icon: 'pi pi-send', permission: 'comms.view' },
         { name: 'settings', label: t('nav.rules'), icon: 'pi pi-sliders-h', permission: 'settings.view' },
         { name: 'users', label: t('nav.users'), icon: 'pi pi-user-plus', permission: 'users.manage' },
         { name: 'audit', label: t('nav.audit'), icon: 'pi pi-history', permission: 'audit.view' },

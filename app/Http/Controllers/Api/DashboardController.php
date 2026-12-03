@@ -17,6 +17,7 @@ use App\Models\Student;
 use App\Models\Term;
 use App\Services\DisciplineService;
 use App\Services\FacilityService;
+use App\Services\NotificationService;
 use App\Services\SupportPlanService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,7 @@ class DashboardController extends Controller
         private readonly SupportPlanService $support,
         private readonly DisciplineService $discipline,
         private readonly FacilityService $facilities,
+        private readonly NotificationService $notifications,
     ) {}
 
     public function index(Request $request)
@@ -100,6 +102,9 @@ class DashboardController extends Controller
         // Works are facilities-only; another department's backlog is not theirs to see.
         $facilities = $request->user()?->can('facilities.view') ? $this->facilities->summaryCounts() : null;
 
+        // What the school could not deliver is a communications-only figure.
+        $comms = $request->user()?->can('comms.view') ? $this->notifications->summaryCounts() : null;
+
         $recent = \Spatie\Activitylog\Models\Activity::with('causer')
             ->latest()->limit(8)->get()
             ->map(fn ($a) => [
@@ -130,6 +135,7 @@ class DashboardController extends Controller
             'support' => $support,
             'discipline' => $discipline,
             'facilities' => $facilities,
+            'comms' => $comms,
             'recent_activity' => $recent,
             'enrollment_by_level' => $enrollmentTrend,
         ];

@@ -19,7 +19,8 @@ const canSeeCompliance = computed(() => can('compliance.view') && !!data.value?.
 const canSeeSupport = computed(() => can('support.view') && !!data.value?.support);
 const canSeeDiscipline = computed(() => can('discipline.view') && !!data.value?.discipline);
 const canSeeFacilities = computed(() => can('facilities.view') && !!data.value?.facilities);
-const quickCols = computed(() => (2 + (canSeeFinance.value ? 1 : 0) + (canSeeCompliance.value ? 1 : 0) + (canSeeSupport.value ? 1 : 0) + (canSeeDiscipline.value ? 1 : 0) + (canSeeFacilities.value ? 1 : 0)));
+const canSeeComms = computed(() => can('comms.view') && !!data.value?.comms);
+const quickCols = computed(() => (2 + (canSeeFinance.value ? 1 : 0) + (canSeeCompliance.value ? 1 : 0) + (canSeeSupport.value ? 1 : 0) + (canSeeDiscipline.value ? 1 : 0) + (canSeeFacilities.value ? 1 : 0) + (canSeeComms.value ? 1 : 0)));
 
 const attendance = computed(() => {
     const rows = data.value?.attendance_today || {};
@@ -184,6 +185,16 @@ onMounted(async () => {
                     <div class="hint">
                         {{ data?.facilities?.open_orders ?? 0 }} bon(s) ouvert(s) · {{ data?.facilities?.overdue_orders ?? 0 }} en retard
                         <span v-if="data?.facilities?.inspections_due"> · {{ data.facilities.inspections_due }} contrôle(s) sous 30 jours</span>
+                    </div>
+                </div>
+            </div>
+            <div v-if="canSeeComms" class="card quick" @click="router.push({ name: 'communications' })">
+                <i class="pi pi-send"></i>
+                <div>
+                    <strong>Communication</strong>
+                    <div class="hint">
+                        {{ data?.comms?.failed_sends ?? 0 }} envoi(s) échoué(s) · {{ data?.comms?.queued ?? 0 }} en attente
+                        <span v-if="data?.comms?.unapproved_templates"> · {{ data.comms.unapproved_templates }} modèle(s) à approuver</span>
                     </div>
                 </div>
             </div>
