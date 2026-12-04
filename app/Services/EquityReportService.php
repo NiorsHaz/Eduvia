@@ -58,7 +58,7 @@ class EquityReportService
             ->get(['id', 'gender', 'student_category_id']);
 
         $flags = $this->flagsByStudent();
-        $facts = $this->facts($population, $termId, $flags);
+        $facts = $this->facts($population, $termId);
 
         $buckets = [];
 
@@ -68,11 +68,9 @@ class EquityReportService
                     'key' => $key,
                     'label' => $label,
                     'counters' => $this->emptyCounters(),
-                    'students' => 0,
                 ];
 
                 $bucket['counters'] = $this->addFacts($bucket['counters'], $facts[$student->id]);
-                $bucket['students']++;
                 $buckets[$key] = $bucket;
             }
         }
@@ -82,15 +80,14 @@ class EquityReportService
             $referenceCounters = $this->addFacts($referenceCounters, $fact);
         }
 
-        $reference = $this->payloadFor($referenceCounters, $population->count());
-        $reference['students'] = $population->count();
+        $reference = $this->payloadFor($referenceCounters);
 
         $groups = collect($buckets)
             ->sortBy('label')
             ->map(fn (array $bucket) => [
                 'key' => $bucket['key'],
                 'label' => $bucket['label'],
-                ...$this->payloadFor($bucket['counters'], $bucket['students']),
+                ...$this->payloadFor($bucket['counters']),
             ])
             ->values()
             ->all();
@@ -120,7 +117,7 @@ class EquityReportService
     }
 
     /** One query per metric, resolved for the whole population at once. */
-    private function facts($population, ?int $termId, array $flags): array
+    private function facts($population, ?int $termId): array
     {
         $ids = $population->pluck('id')->all();
 
@@ -182,7 +179,6 @@ class EquityReportService
                 'incidents' => (int) ($incidents[$id] ?? 0),
                 'exclusions' => (int) ($exclusions[$id] ?? 0),
                 'waiver' => (int) ($waivers[$id] ?? 0) > 0 ? 1 : 0,
-                'flags' => $flags[$id] ?? [],
             ];
         }
 
@@ -221,8 +217,9 @@ class EquityReportService
      * Suppression lives here, not in the view: an API consumer cannot ask for a
      * rate the report refuses to compute.
      */
-    private function payloadFor(array $counters, int $students): array
+    private function payloadFor(array $counters): array
     {
+        $students = $counters['students'];
         $suppressed = $students < self::MIN_GROUP;
 
         $rate = function (int $numerator, int $denominator, float $multiplier = 100.0) use ($suppressed): ?float {
@@ -419,6 +416,7 @@ class EquityReportService
         // The note is confidential: the audit trail records that a flag exists, not why.
         activity('equity')
             ->performedOn($flag)
+            ->causedBy($actor)
             ->withProperties(['student_id' => $flag->student_id, 'type' => $flag->type, 'confidential' => $flag->confidential])
             ->log('equity_flag.recorded');
 
@@ -431,6 +429,7 @@ class EquityReportService
 
         activity('equity')
             ->performedOn($flag)
+            ->causedBy($actor)
             ->withProperties(['student_id' => $flag->student_id, 'type' => $flag->type])
             ->log('equity_flag.revoked');
 

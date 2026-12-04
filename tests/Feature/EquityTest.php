@@ -16,6 +16,7 @@ use App\Models\StudentCategory;
 use App\Models\Term;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
@@ -210,10 +211,17 @@ class EquityTest extends TestCase
         $this->assertStringNotContainsString('Anonyme', $csv);
         $this->assertStringNotContainsString('Matricule', $csv);
 
-        $this->assertDatabaseHas('activity_log', [
-            'log_name' => 'equity',
-            'description' => 'equity.report.exported',
-        ]);
+        $activity = DB::table('activity_log')->where('description', 'equity.report.exported')->first();
+
+        $this->assertNotNull($activity);
+        $this->assertSame('equity', $activity->log_name);
+        $this->assertSame($user->id, (int) $activity->causer_id);
+
+        $properties = json_decode($activity->properties, true);
+        $this->assertSame($user->id, (int) $properties['user_id']);
+        $this->assertSame($user->name, $properties['user_name']);
+        $this->assertNotEmpty($properties['exported_at']);
+        $this->assertStringNotContainsString('Anonyme', $activity->properties);
     }
 
     public function test_a_flag_is_recorded_without_touching_the_fee_category(): void

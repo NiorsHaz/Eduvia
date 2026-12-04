@@ -37,7 +37,11 @@ class EquityController extends Controller
         );
 
         activity('equity')
+            ->causedBy($request->user())
             ->withProperties([
+                'user_id' => $request->user()?->id,
+                'user_name' => $request->user()?->name,
+                'exported_at' => now()->toDateTimeString(),
                 'dimension' => $report['dimension'],
                 'term_id' => $report['term_id'],
                 'groups' => count($report['groups']),
