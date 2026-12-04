@@ -55,6 +55,7 @@ const nav = computed(() => [
         { name: 'finance', label: t('nav.finance'), icon: 'pi pi-wallet', permission: 'finance.view' },
         { name: 'structure', label: t('nav.structure'), icon: 'pi pi-sitemap', permission: 'academics.view' },
         { name: 'governance', label: t('nav.governance'), icon: 'pi pi-flag', permission: 'governance.view' },
+        { name: 'strategy', label: t('nav.strategy'), icon: 'pi pi-compass', permission: 'strategy.view' },
         { name: 'compliance', label: t('nav.compliance'), icon: 'pi pi-shield', permission: 'compliance.view' },
         { name: 'facilities', label: t('nav.facilities'), icon: 'pi pi-building', permission: 'facilities.view' },
         { name: 'communications', label: t('nav.comms'), icon: 'pi pi-send', permission: 'comms.view' },

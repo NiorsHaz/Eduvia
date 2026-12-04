@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\SafetyController;
 use App\Http\Controllers\Api\SchoolProfileController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\StaffController;
+use App\Http\Controllers\Api\StrategyController;
 use App\Http\Controllers\Api\StudentController;
 use App\Http\Controllers\Api\SupportController;
 use App\Http\Controllers\Api\TimetableController;
@@ -324,6 +325,23 @@ Route::prefix('v1')->group(function () {
             Route::get('complaints', [ConferenceController::class, 'complaints']);
             Route::post('complaints/{complaint}/respond', [ConferenceController::class, 'respond']);
             Route::post('complaints/{complaint}/escalate', [ConferenceController::class, 'escalate']);
+        });
+
+        // ---- Vision, mission and strategy --------------------------------
+        Route::middleware('permission:strategy.view')->group(function () {
+            Route::get('strategy/plans', [StrategyController::class, 'index']);
+            Route::get('strategy/plans/{plan}', [StrategyController::class, 'show']);
+            Route::get('strategy/plans/{plan}/review', [StrategyController::class, 'review']);
+            Route::get('strategy/metrics', [StrategyController::class, 'metrics']);
+        });
+        Route::middleware('permission:strategy.manage')->group(function () {
+            Route::post('strategy/plans', [StrategyController::class, 'store']);
+            Route::put('strategy/plans/{plan}', [StrategyController::class, 'update']);
+            Route::post('strategy/plans/{plan}/approve', [StrategyController::class, 'approve']);
+            Route::post('strategy/plans/{plan}/new-version', [StrategyController::class, 'newVersion']);
+            Route::post('strategy/plans/{plan}/goals', [StrategyController::class, 'storeGoal']);
+            Route::put('strategy/goals/{goal}', [StrategyController::class, 'updateGoal']);
+            Route::post('strategy/goals/{goal}/progress', [StrategyController::class, 'storeProgress']);
         });
 
         // ---- Discipline --------------------------------------------------
