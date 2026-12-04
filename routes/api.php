@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\ComplianceController;
 use App\Http\Controllers\Api\ConferenceController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DisciplineController;
+use App\Http\Controllers\Api\EquityController;
 use App\Http\Controllers\Api\ExpenseController;
 use App\Http\Controllers\Api\FacilityController;
 use App\Http\Controllers\Api\FeeController;
@@ -342,6 +343,17 @@ Route::prefix('v1')->group(function () {
             Route::post('strategy/plans/{plan}/goals', [StrategyController::class, 'storeGoal']);
             Route::put('strategy/goals/{goal}', [StrategyController::class, 'updateGoal']);
             Route::post('strategy/goals/{goal}/progress', [StrategyController::class, 'storeProgress']);
+        });
+
+        // ---- Equity, inclusion and student voice -------------------------
+        Route::middleware('permission:equity.view')->group(function () {
+            Route::get('equity/report', [EquityController::class, 'report']);
+            Route::get('equity/export', [EquityController::class, 'export']);
+            Route::get('equity/flags', [EquityController::class, 'flags']);
+        });
+        Route::middleware('permission:equity.manage')->group(function () {
+            Route::post('equity/flags', [EquityController::class, 'storeFlag']);
+            Route::delete('equity/flags/{flag}', [EquityController::class, 'destroyFlag']);
         });
 
         // ---- Discipline --------------------------------------------------

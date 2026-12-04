@@ -35,6 +35,7 @@ class PermissionSeeder extends Seeder
             'comms.view', 'comms.send', 'announcements.manage',
             'conferences.manage', 'complaints.manage',
             'strategy.view', 'strategy.manage',
+            'equity.view', 'equity.manage',
             'users.manage', 'audit.view',
             'portal.view',
         ];
@@ -59,6 +60,7 @@ class PermissionSeeder extends Seeder
                 'comms.view',
                 'conferences.manage', 'complaints.manage',
                 'strategy.view', 'strategy.manage',
+                'equity.view', 'equity.manage',
             ],
             'admin_staff' => [
                 'dashboard.view', 'students.view', 'students.manage', 'students.medical',
