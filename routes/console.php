@@ -5,6 +5,12 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
+Artisan::command('permissions:sync', function () {
+    \App\Services\PermissionSync::sync();
+
+    $this->info('Permissions and role matrix synchronised.');
+})->purpose('Create every permission and sync the role matrix (idempotent)');
+
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
