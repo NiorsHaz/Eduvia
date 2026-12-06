@@ -8,10 +8,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call([
-            PermissionSeeder::class,
-            ReferenceSeeder::class,
-            SchoolSeeder::class,
-        ]);
+        // One command, one complete demo database: `migrate:fresh --seed`.
+        $this->call(DemoSeeder::class);
     }
 }

@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\Announcement;
 use App\Models\Classroom;
+use App\Models\Level;
+use App\Models\Message;
 use App\Models\MessageTemplate;
 use App\Models\User;
 use App\Services\NotificationService;
@@ -43,12 +45,53 @@ class CommunicationSeeder extends Seeder
             return;
         }
 
-        app(NotificationService::class)->publishAnnouncement([
+        $comms = app(NotificationService::class);
+
+        $comms->publishAnnouncement([
             'title' => 'Réunion des parents',
             'body' => 'La réunion des parents se tiendra samedi à 9h dans la cour principale.',
             'channel' => 'portal',
             'audience_type' => 'class',
             'audience_ref' => (string) $classroom->id,
+        ], $actor);
+
+        $level = Level::query()->orderBy('id')->first();
+
+        if ($level) {
+            $comms->publishAnnouncement([
+                'title' => 'Sortie pédagogique — autorisation à signer',
+                'body' => 'La sortie au musée national est confirmée. Merci de signer l’autorisation dans le carnet avant vendredi.',
+                'channel' => 'portal',
+                'audience_type' => 'level',
+                'audience_ref' => (string) $level->id,
+            ], $actor);
+        }
+
+        // Deliver the first announcement through the real path, so the outbox shows
+        // sent rows beside the queued ones instead of a single grey status.
+        $first = Announcement::query()->orderBy('id')->first();
+
+        if ($first) {
+            foreach (Message::query()
+                ->where('related_type', $first->getMorphClass())
+                ->where('related_id', $first->id)
+                ->pluck('id') as $messageId) {
+                try {
+                    $comms->deliver($messageId);
+                } catch (\Throwable $e) {
+                    break;
+                }
+            }
+        }
+
+        // Scheduled, not sent: the outbox shows a queued announcement beside the sent ones.
+        $comms->publishAnnouncement([
+            'title' => 'Réunion trimestrielle des parents',
+            'body' => 'La réunion de fin de trimestre aura lieu le samedi 20 décembre à 9h en salle polyvalente.',
+            'channel' => 'portal',
+            'audience_type' => 'role',
+            'audience_ref' => 'guardian',
+            'publish_at' => now()->addDays(3),
         ], $actor);
     }
 }

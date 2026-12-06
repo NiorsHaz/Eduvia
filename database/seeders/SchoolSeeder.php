@@ -171,10 +171,12 @@ class SchoolSeeder extends Seeder
 
         $coefficients = ['MALG' => 2, 'FRA' => 3, 'ANG' => 2, 'MATH' => 4, 'PC' => 3, 'SVT' => 2, 'HIST' => 1, 'GEO' => 1, 'EPS' => 1, 'PHILO' => 2];
 
-        foreach (['3e', 'Tle'] as $levelCode) {
+        // Every class level carries its subject weights, so results and report
+        // cards work across the whole school and not only in the exam years.
+        foreach (['6e', '5e', '4e', '3e', 'Tle'] as $levelCode) {
             $level = Level::where('code', $levelCode)->first();
             foreach ($coefficients as $code => $coefficient) {
-                if ($levelCode === '3e' && $code === 'PHILO') {
+                if ($levelCode !== 'Tle' && $code === 'PHILO') {
                     continue;
                 }
                 LevelSubject::create([
@@ -199,7 +201,7 @@ class SchoolSeeder extends Seeder
     {
         $building = Building::create(['campus_id' => $this->campus->id, 'name' => 'Bâtiment principal']);
 
-        foreach (['Salle 101', 'Salle 102', 'Salle 103', 'Salle 201', 'Laboratoire'] as $index => $name) {
+        foreach (['Salle 101', 'Salle 102', 'Salle 103', 'Salle 104', 'Salle 201', 'Salle 202', 'Laboratoire'] as $index => $name) {
             Room::create([
                 'building_id' => $building->id,
                 'name' => $name,
@@ -250,20 +252,25 @@ class SchoolSeeder extends Seeder
     private function seedClasses(array $levels): void
     {
         $definitions = [
-            ['3e', 'A', null, 1],
-            ['3e', 'B', null, 2],
-            ['Tle', 'C', 'C', 3],
+            ['6e', 'A', null, 'Salle 101'],
+            ['5e', 'A', null, 'Salle 102'],
+            ['4e', 'A', null, 'Salle 103'],
+            ['3e', 'A', null, 'Salle 201'],
+            ['Tle', 'C', 'C', 'Salle 202'],
         ];
 
-        foreach ($definitions as [$levelCode, $name, $trackCode, $room]) {
+        // One supervisor per class, so the class list does not repeat a single name.
+        $supervisors = Staff::where('staff_type', 'teacher')->orderBy('id')->pluck('id')->values();
+
+        foreach ($definitions as $index => [$levelCode, $name, $trackCode, $roomName]) {
             $this->classes[] = Classroom::create([
                 'academic_year_id' => $this->year->id,
                 'level_id' => $levels[$levelCode]->id,
                 'track_id' => $trackCode ? Track::where('code', $trackCode)->value('id') : null,
                 'name' => $name,
                 'capacity' => 40,
-                'supervisor_staff_id' => Staff::where('staff_type', 'teacher')->value('id'),
-                'home_room_id' => Room::where('name', 'Salle 10'.$room)->value('id'),
+                'supervisor_staff_id' => $supervisors[$index % max(1, $supervisors->count())] ?? null,
+                'home_room_id' => Room::where('name', $roomName)->value('id'),
             ]);
         }
     }
@@ -289,7 +296,7 @@ class SchoolSeeder extends Seeder
 
         foreach ($this->classes as $class) {
             foreach ($subjects as $code => $subject) {
-                if ($class->level->code === '3e' && $code === 'PHILO') {
+                if ($class->level->code !== 'Tle' && $code === 'PHILO') {
                     continue;
                 }
                 ClassSubjectTeacher::create([
@@ -345,8 +352,10 @@ class SchoolSeeder extends Seeder
         $sequence = 1;
         $phone = 3000000;
 
+        $categories = \App\Models\StudentCategory::pluck('id', 'code');
+
         foreach ($this->classes as $class) {
-            for ($i = 0; $i < 12; $i++) {
+            for ($i = 0; $i < 18; $i++) {
                 $guardian = Guardian::create([
                     'first_name' => $firstNames[($sequence + 4) % count($firstNames)],
                     'last_name' => $lastNames[$sequence % count($lastNames)],
@@ -368,7 +377,10 @@ class SchoolSeeder extends Seeder
                     'address' => 'Antananarivo',
                     'status' => 'enrolled',
                     'admission_date' => '2026-09-01',
-                    'student_category_id' => \App\Models\StudentCategory::where('code', 'standard')->value('id'),
+                    // Mixed categories so the equity "category" breakdown has real groups.
+                    'student_category_id' => $sequence % 11 === 0
+                        ? $categories['staff_child']
+                        : ($sequence % 7 === 0 ? $categories['scholarship'] : $categories['standard']),
                 ]);
 
                 StudentGuardian::create([
@@ -502,7 +514,10 @@ class SchoolSeeder extends Seeder
 
     private function seedAttendance(): void
     {
-        $dates = ['2026-11-09', '2026-11-10', '2026-11-12', '2026-11-13', '2026-11-16'];
+        $dates = [
+            '2026-11-09', '2026-11-10', '2026-11-12', '2026-11-13',
+            '2026-11-16', '2026-11-17', '2026-11-19', '2026-11-20',
+        ];
 
         foreach ($this->classes as $class) {
             $students = $class->students()->get();
@@ -609,7 +624,7 @@ class SchoolSeeder extends Seeder
         $mobile = \App\Models\PaymentMethod::where('code', 'mvola')->first();
         $admin = User::find(1);
 
-        foreach (Student::with('currentEnrollment')->limit(20)->get() as $index => $student) {
+        foreach (Student::with('currentEnrollment')->limit(30)->get() as $index => $student) {
             $charges = \App\Models\Charge::where('student_id', $student->id)
                 ->where('academic_year_id', $this->year->id)
                 ->where('status', 'open')->orderBy('due_date')->get();
@@ -636,6 +651,49 @@ class SchoolSeeder extends Seeder
             if ($payment->status === 'pending') {
                 $payments->verify($payment, $admin, null, $charges->pluck('id')->all());
             }
+        }
+
+        $this->seedExpenses();
+    }
+
+    /** Expenditure, so the finance screen is not a tab of empty tables. */
+    private function seedExpenses(): void
+    {
+        if (\App\Models\Expense::query()->exists()) {
+            return;
+        }
+
+        $categories = \App\Models\ExpenseCategory::pluck('id', 'code');
+        $methods = \App\Models\PaymentMethod::pluck('id', 'code');
+        $finance = User::where('email', 'finance@school.mg')->value('id');
+        $admin = User::where('email', 'admin@school.mg')->value('id');
+
+        $rows = [
+            ['salaries', 'Paie du personnel — novembre 2026', null, 12500000, '2026-11-28', 'paid', 'bank_transfer'],
+            ['supplies', 'Fournitures de laboratoire', 'Labo Hasina', 1250000, '2026-11-12', 'paid', 'bank_transfer'],
+            ['utilities', 'Facture Jirama — octobre 2026', 'Jirama', 860000, '2026-11-05', 'paid', 'cash'],
+            ['maintenance', 'Entretien du groupe électrogène', 'Techni-Services', 480000, '2026-11-20', 'approved', null],
+            ['other', 'Carburant des bus scolaires', 'Total Analakely', 620000, '2026-11-18', 'paid', 'cash'],
+            ['maintenance', 'Réparation du portail arrière', 'Métal Pro', 350000, '2026-12-02', 'requested', null],
+            ['utilities', 'Abonnement internet — décembre', 'Telma', 240000, '2026-12-01', 'approved', null],
+            ['supplies', 'Manuels de mathématiques — 3e', 'Librairie de Madagascar', 650000, '2026-12-03', 'requested', null],
+        ];
+
+        foreach ($rows as [$category, $description, $supplier, $amount, $date, $status, $method]) {
+            \App\Models\Expense::create([
+                'academic_year_id' => $this->year->id,
+                'category_id' => $categories[$category],
+                'supplier' => $supplier,
+                'description' => $description,
+                'amount' => $amount,
+                'expense_date' => $date,
+                'payment_method_id' => $method ? $methods[$method] : null,
+                'status' => $status,
+                'requested_by' => $finance ?? $admin,
+                'approved_by' => in_array($status, ['approved', 'paid'], true) ? $admin : null,
+                'paid_at' => $status === 'paid' ? $date.' 10:00:00' : null,
+                'created_at' => $date.' 09:00:00',
+            ]);
         }
     }
 
@@ -699,6 +757,24 @@ class SchoolSeeder extends Seeder
         ]);
         $guardian->assignRole('guardian');
 
+        // Role-scoped demo logins, each opening a different navigation.
+        foreach ([
+            ['Hery Ravelo', 'dean@school.mg', '0340000006', 'dean'],
+            ['Claudine Andriamihaja', 'counsellor@school.mg', '0340000007', 'counsellor'],
+            ['Paul Randriamalala', 'safeguarding@school.mg', '0340000008', 'safeguarding_lead'],
+        ] as [$name, $email, $phone, $role]) {
+            $account = User::create([
+                'campus_id' => $this->campus->id,
+                'name' => $name,
+                'email' => $email,
+                'phone' => $phone,
+                'password' => 'Password123!',
+                'locale' => 'fr',
+                'status' => 'active',
+            ]);
+            $account->assignRole($role);
+        }
+
         // Every staff member gets a login account, using the staff record's own
         // contact details and a role matching their type.
         $roleForType = [
@@ -737,8 +813,11 @@ class SchoolSeeder extends Seeder
         $service = app(ReportCardService::class);
         $term = $this->terms[0];
 
-        foreach ($this->classes[0]->students()->limit(6)->get() as $student) {
-            $service->build($student, $term, 1);
+        // Report cards across every class, so the register and the portal have one.
+        foreach ($this->classes as $class) {
+            foreach ($class->students()->limit(3)->get() as $student) {
+                $service->build($student, $term, 1);
+            }
         }
     }
 }
