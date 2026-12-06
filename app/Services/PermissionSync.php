@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use RuntimeException;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -119,22 +120,123 @@ class PermissionSync
         ];
     }
 
+    /** The guard every permission and role is written to. */
+    public static function guardName(): string
+    {
+        return (string) config('permissions.guard', 'web');
+    }
+
+    /**
+     * Structural self-check of the catalogue and the matrix. Kept separate from
+     * sync() so a test can report every problem instead of the first throw.
+     *
+     * @return list<string> Problems found; empty when the matrix is sound.
+     */
+    public static function validate(): array
+    {
+        $errors = [];
+        $permissions = self::permissions();
+
+        if ($permissions === []) {
+            $errors[] = 'The permission catalogue is empty.';
+        }
+
+        foreach (array_count_values($permissions) as $name => $count) {
+            if ($count > 1) {
+                $errors[] = "Duplicate permission: {$name}.";
+            }
+        }
+
+        foreach ($permissions as $name) {
+            if (! preg_match('/^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/', $name)) {
+                $errors[] = "Permission name must follow resource.action: {$name}.";
+            }
+        }
+
+        $known = array_flip($permissions);
+        $matrix = self::matrix();
+
+        if ($matrix === []) {
+            $errors[] = 'The role matrix is empty.';
+        }
+
+        foreach ($matrix as $role => $granted) {
+            if (! preg_match('/^[a-z][a-z0-9_]*$/', (string) $role)) {
+                $errors[] = "Role name is not snake_case: {$role}.";
+            }
+
+            if ($granted === []) {
+                $errors[] = "Role {$role} grants no permission.";
+            }
+
+            foreach ($granted as $name) {
+                if (! isset($known[$name])) {
+                    $errors[] = "Role {$role} grants an undeclared permission: {$name}.";
+                }
+            }
+        }
+
+        if (! preg_match('/^[a-z][a-z0-9_]*$/', self::guardName())) {
+            $errors[] = 'config(permissions.guard) is not a valid guard name.';
+        }
+
+        return $errors;
+    }
+
     /**
      * Idempotently create every permission and sync the role matrix.
      */
     public static function sync(): void
     {
+        $errors = self::validate();
+
+        if ($errors !== []) {
+            throw new RuntimeException('Invalid permission matrix: '.implode(' ', $errors));
+        }
+
+        $guard = self::guardName();
+
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
+        $before = self::snapshot();
+
         foreach (self::permissions() as $permission) {
-            Permission::findOrCreate($permission, 'web');
+            Permission::findOrCreate($permission, $guard);
         }
 
         foreach (self::matrix() as $roleName => $rolePermissions) {
-            $role = Role::findOrCreate($roleName, 'web');
-            $role->syncPermissions($rolePermissions);
+            Role::findOrCreate($roleName, $guard)->syncPermissions($rolePermissions);
         }
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $after = self::snapshot();
+
+        if ($before !== $after) {
+            // No causer: this runs from a migration, a seeder and the CLI alike.
+            activity('permissions')
+                ->withProperties(['guard' => $guard, 'before' => $before, 'after' => $after])
+                ->log('permissions.synced');
+        }
+    }
+
+    /**
+     * A comparable fingerprint of what the database holds for our guard, so a
+     * no-op run writes nothing to the audit log.
+     *
+     * @return array{permissions: int, roles: array<string, int>}
+     */
+    private static function snapshot(): array
+    {
+        return [
+            'permissions' => Permission::query()->where('guard_name', self::guardName())->count(),
+            'roles' => Role::query()
+                ->where('guard_name', self::guardName())
+                ->withCount('permissions')
+                ->orderBy('name')
+                ->get()
+                ->mapWithKeys(fn (Role $role) => [$role->name => (int) $role->permissions_count])
+                ->all(),
+        ];
     }
 }
