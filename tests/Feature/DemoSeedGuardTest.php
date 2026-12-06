@@ -2,6 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Classroom;
+use App\Models\DisciplineIncident;
+use App\Models\FeeCategory;
+use App\Models\SchoolProfile;
+use App\Models\SettingDefinition;
+use App\Models\Student;
+use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\SchoolSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -36,5 +43,24 @@ class DemoSeedGuardTest extends TestCase
         config(['demo.allow' => false]);
 
         $this->assertTrue(DemoSeeder::demoDataAllowed());
+    }
+
+    public function test_a_production_db_seed_creates_reference_data_only(): void
+    {
+        app()['env'] = 'production';
+        config(['demo.allow' => false]);
+
+        // --force is what a deployment would pass; it must not change what is seeded.
+        $this->artisan('db:seed', ['--class' => DatabaseSeeder::class, '--force' => true])->assertExitCode(0);
+
+        // No fake people or incidents, and no invented school to hang them on.
+        $this->assertSame(0, Student::count());
+        $this->assertSame(0, DisciplineIncident::count());
+        $this->assertSame(0, Classroom::count());
+        $this->assertSame(0, SchoolProfile::count());
+
+        // The reference tables a real deployment needs are still created.
+        $this->assertGreaterThan(0, SettingDefinition::count());
+        $this->assertGreaterThan(0, FeeCategory::count());
     }
 }
