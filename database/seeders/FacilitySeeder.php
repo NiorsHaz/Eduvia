@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\GuardsDemoData;
 use App\Models\Asset;
 use App\Models\MaintenanceTask;
 use App\Models\Room;
@@ -13,8 +14,12 @@ use Illuminate\Database\Seeder;
 
 class FacilitySeeder extends Seeder
 {
+    use GuardsDemoData;
+
     public function run(): void
     {
+        $this->guardDemoData();
+
         if (WorkOrder::query()->exists() || ! Room::query()->exists()) {
             return;
         }

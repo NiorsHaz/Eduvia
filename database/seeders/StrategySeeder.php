@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\GuardsDemoData;
 use App\Models\Staff;
 use App\Models\StrategicPlan;
 use App\Models\Term;
@@ -11,8 +12,12 @@ use Illuminate\Database\Seeder;
 
 class StrategySeeder extends Seeder
 {
+    use GuardsDemoData;
+
     public function run(): void
     {
+        $this->guardDemoData();
+
         if (StrategicPlan::query()->exists()) {
             return;
         }

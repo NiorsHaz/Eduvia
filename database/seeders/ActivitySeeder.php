@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\GuardsDemoData;
 use App\Models\Activity;
 use App\Models\ActivityConsent;
 use App\Models\ActivityEvent;
@@ -17,8 +18,12 @@ use Illuminate\Database\Seeder;
 
 class ActivitySeeder extends Seeder
 {
+    use GuardsDemoData;
+
     public function run(): void
     {
+        $this->guardDemoData();
+
         if (Activity::query()->exists()) {
             return;
         }

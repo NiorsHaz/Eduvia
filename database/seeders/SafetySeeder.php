@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\GuardsDemoData;
 use App\Models\Drill;
 use App\Models\EmergencyPlan;
 use App\Models\SafeguardingCheck;
@@ -14,8 +15,12 @@ use Illuminate\Database\Seeder;
 
 class SafetySeeder extends Seeder
 {
+    use GuardsDemoData;
+
     public function run(): void
     {
+        $this->guardDemoData();
+
         if (EmergencyPlan::query()->exists() || ! Staff::query()->exists()) {
             return;
         }

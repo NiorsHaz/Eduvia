@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\GuardsDemoData;
 use App\Models\Complaint;
 use App\Models\ConferenceSlot;
 use App\Models\Guardian;
@@ -12,8 +13,12 @@ use Illuminate\Database\Seeder;
 
 class PortalSeeder extends Seeder
 {
+    use GuardsDemoData;
+
     public function run(): void
     {
+        $this->guardDemoData();
+
         $staff = Staff::query()->orderBy('id')->limit(2)->get();
         $term = Term::query()->orderBy('id')->first();
 

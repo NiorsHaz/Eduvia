@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\GuardsDemoData;
 use App\Models\DisciplineAction;
 use App\Models\DisciplineCategory;
 use App\Models\DisciplineIncident;
@@ -12,8 +13,12 @@ use Illuminate\Database\Seeder;
 
 class DisciplineSeeder extends Seeder
 {
+    use GuardsDemoData;
+
     public function run(): void
     {
+        $this->guardDemoData();
+
         if (DisciplineCategory::query()->exists()) {
             return;
         }

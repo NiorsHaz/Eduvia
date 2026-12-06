@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\GuardsDemoData;
 use App\Models\Announcement;
 use App\Models\Classroom;
 use App\Models\Level;
@@ -13,8 +14,12 @@ use Illuminate\Database\Seeder;
 
 class CommunicationSeeder extends Seeder
 {
+    use GuardsDemoData;
+
     public function run(): void
     {
+        $this->guardDemoData();
+
         if (MessageTemplate::query()->exists()) {
             return;
         }

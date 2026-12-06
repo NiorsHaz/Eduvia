@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\GuardsDemoData;
 use App\Models\SchoolProfile;
 use Illuminate\Database\Seeder;
 
@@ -14,8 +15,12 @@ use Illuminate\Database\Seeder;
  */
 class DemoSeeder extends Seeder
 {
+    use GuardsDemoData;
+
     public function run(): void
     {
+        $this->guardDemoData();
+
         $this->call([
             PermissionSeeder::class,
             ReferenceSeeder::class,

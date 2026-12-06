@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\GuardsDemoData;
 use App\Models\AcademicYear;
 use App\Models\Assessment;
 use App\Models\AssessmentType;
@@ -47,6 +48,8 @@ use Spatie\Permission\Models\Role;
 
 class SchoolSeeder extends Seeder
 {
+    use GuardsDemoData;
+
     private Campus $campus;
 
     private AcademicYear $year;
@@ -59,6 +62,8 @@ class SchoolSeeder extends Seeder
 
     public function run(): void
     {
+        $this->guardDemoData();
+
         mt_srand(20261118);
 
         SchoolProfile::create([

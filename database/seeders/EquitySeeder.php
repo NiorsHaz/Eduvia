@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\GuardsDemoData;
 use App\Models\EquityFlag;
 use App\Models\Student;
 use App\Models\User;
@@ -10,6 +11,8 @@ use Illuminate\Database\Seeder;
 
 class EquitySeeder extends Seeder
 {
+    use GuardsDemoData;
+
     /**
      * Marker sizes deliberately straddle the suppression threshold: one group of
      * six reads normally, three smaller groups are hidden. That is the story the
@@ -17,6 +20,8 @@ class EquitySeeder extends Seeder
      */
     public function run(): void
     {
+        $this->guardDemoData();
+
         if (EquityFlag::query()->exists()) {
             return;
         }
