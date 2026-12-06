@@ -28,6 +28,11 @@ if (!school.name) loadSchoolIdentity();
 
 const year = computed(() => currentYear());
 const roleLabel = computed(() => auth.user?.roles?.[0] || '');
+
+// Route names and navigation keys differ for a few screens; the breadcrumb
+// must use the navigation key or it prints the raw i18n key.
+const CRUMB_KEYS = { student: 'students', reportcards: 'reportcards', communications: 'comms', services: 'support' };
+const crumbKey = computed(() => CRUMB_KEYS[route.name] || route.name);
 const initials = computed(() => (auth.user?.name || '?').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase());
 
 const nav = computed(() => [
@@ -155,7 +160,7 @@ function go(name) {
                 <div class="crumb">
                     <span class="muted small">{{ t('appName') }}</span>
                     <i class="pi pi-angle-right small muted"></i>
-                    <strong class="small">{{ t(`nav.${route.name === 'student' ? 'students' : (route.name === 'reportcards' ? 'reportcards' : route.name)}`) || '' }}</strong>
+                    <strong class="small">{{ t(`nav.${crumbKey}`) }}</strong>
                 </div>
                 <div class="grow"></div>
                 <div class="top-pill">{{ new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short' }) }}</div>
