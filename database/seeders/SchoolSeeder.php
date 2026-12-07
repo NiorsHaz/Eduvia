@@ -27,6 +27,7 @@ use App\Models\PromotionRule;
 use App\Models\PromotionRuleSet;
 use App\Models\PromotionRuleSetLevel;
 use App\Models\Room;
+use App\Models\School;
 use App\Models\SchoolProfile;
 use App\Models\Staff;
 use App\Models\Student;
@@ -96,6 +97,7 @@ class SchoolSeeder extends Seeder
         $this->seedStaff();
         $this->call(GovernanceSeeder::class);
         $this->seedUsers();
+        $this->linkSchoolMemberships();
         $this->seedClasses($levels);
         $this->seedSubjectAssignments($subjects);
         $this->seedTimetable();
@@ -804,6 +806,29 @@ class SchoolSeeder extends Seeder
             $account->assignRole($roleForType[$member->staff_type] ?? 'teacher');
             $member->update(['user_id' => $account->id]);
         }
+    }
+
+    /**
+     * The demo is one school, so every demo account belongs to the school the
+     * tenancy migration adopted from config(). Skipped when none exists yet.
+     */
+    private function linkSchoolMemberships(): void
+    {
+        $school = School::query()->orderBy('id')->first();
+
+        if (! $school) {
+            return;
+        }
+
+        User::query()->orderBy('id')->chunkById(200, function ($users) use ($school) {
+            foreach ($users as $user) {
+                $school->users()->syncWithoutDetaching([
+                    $user->id => ['status' => 'active', 'joined_at' => now()],
+                ]);
+            }
+        });
+
+        User::query()->whereNull('default_school_id')->update(['default_school_id' => $school->id]);
     }
 
     private function linkGuardianUser(): void

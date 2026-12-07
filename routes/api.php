@@ -34,6 +34,9 @@ use App\Http\Controllers\Api\TimetableController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsurePasswordIsCurrent;
+use App\Http\Middleware\EnsureSchoolAccess;
+use App\Http\Middleware\ResolveSchool;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -42,7 +45,14 @@ Route::prefix('v1')->group(function () {
     // Name and logo for the signed-out login screen — never the full profile.
     Route::get('school-profile/public', [SchoolProfileController::class, 'publicIdentity'])->middleware('throttle:60,1');
 
-    Route::middleware(['auth:sanctum', EnsureAccountIsActive::class, EnsurePasswordIsCurrent::class])->group(function () {
+    Route::middleware([
+        'auth:sanctum',
+        ResolveSchool::class,        // binds the request to one school
+        EnsureSchoolAccess::class,   // membership + school status
+        EnsureAccountIsActive::class,
+        EnsurePasswordIsCurrent::class,
+        SubstituteBindings::class,   // only now may an id be loaded
+    ])->group(function () {
         Route::get('auth/me', [AuthController::class, 'me']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::post('auth/password', [AuthController::class, 'changePassword']);

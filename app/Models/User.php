@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -39,6 +40,42 @@ class User extends Authenticatable
     public function loginHistory(): HasMany
     {
         return $this->hasMany(LoginHistory::class);
+    }
+
+    /** Every school this account belongs to, in any membership status. */
+    public function schools(): BelongsToMany
+    {
+        return $this->belongsToMany(School::class, 'school_user')
+            ->withPivot(['status', 'job_title', 'invited_by', 'joined_at'])
+            ->withTimestamps();
+    }
+
+    /** The schools this account may actually open. */
+    public function activeSchools(): BelongsToMany
+    {
+        return $this->belongsToMany(School::class, 'school_user')
+            ->wherePivot('status', 'active')
+            ->whereIn('schools.status', School::USABLE_STATUSES)
+            ->withPivot(['job_title', 'joined_at'])
+            ->withTimestamps();
+    }
+
+    public function schoolMemberships(): HasMany
+    {
+        return $this->hasMany(SchoolMembership::class);
+    }
+
+    public function groups(): BelongsToMany
+    {
+        return $this->belongsToMany(SchoolGroup::class, 'group_user')
+            ->withPivot('role')
+            ->withTimestamps();
+    }
+
+    /** Platform staff (the support/admin role) work across schools. */
+    public function isPlatformAdmin(): bool
+    {
+        return $this->hasRole('super_admin');
     }
 
     public function activeTemporaryRoles()
