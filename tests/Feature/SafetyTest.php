@@ -164,7 +164,8 @@ class SafetyTest extends TestCase
 
         $this->postJson('/api/v1/safety/drills', [
             'type' => 'fire',
-            'held_at' => now()->setTime(10, 0)->toDateTimeString(),
+            // In the past whatever the hour the suite runs at.
+            'held_at' => now()->subMinutes(30)->toDateTimeString(),
             'duration_minutes' => 12,
             'participants' => 380,
             'findings' => 'Évacuation en 12 minutes, une sortie à dégager.',
