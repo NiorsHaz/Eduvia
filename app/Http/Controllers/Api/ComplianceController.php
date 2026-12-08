@@ -30,6 +30,9 @@ class ComplianceController extends Controller
             ->leftJoin('guardians as g', 'g.id', '=', 'c.granted_by_guardian_id')
             ->where('c.school_id', $tenantId)
             ->where('s.school_id', $tenantId)
+            ->where(function ($q) use ($tenantId) {
+                $q->whereNull('g.id')->orWhere('g.school_id', $tenantId);
+            })
             ->when($request->filled('purpose'), fn ($q) => $q->where('c.purpose', $request->input('purpose')))
             ->orderByDesc('c.granted_at')
             ->orderByDesc('c.id')

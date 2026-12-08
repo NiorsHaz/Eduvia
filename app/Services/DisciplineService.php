@@ -276,6 +276,7 @@ class DisciplineService
 
         $byCategory = $base()
             ->join('discipline_categories as c', 'c.id', '=', 'i.discipline_category_id')
+            ->where('c.school_id', $tenantId)
             ->selectRaw('c.id, c.name, c.severity, count(*) as total')
             ->groupBy('c.id', 'c.name', 'c.severity')
             ->orderByDesc('total')
@@ -283,7 +284,9 @@ class DisciplineService
 
         $byClass = $base()
             ->join('enrollments as e', 'e.student_id', '=', 'i.student_id')
+            ->where('e.school_id', $tenantId)
             ->join('classes as cl', 'cl.id', '=', 'e.class_id')
+            ->where('cl.school_id', $tenantId)
             ->whereNull('e.end_date')
             ->selectRaw('cl.id, cl.name, count(*) as total')
             ->groupBy('cl.id', 'cl.name')

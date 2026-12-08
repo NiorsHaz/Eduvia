@@ -25,6 +25,11 @@ class ReferenceController extends Controller
 
         $query = DB::table($config['table']);
 
+        // Tenant isolation: constrain reads on tenant tables to the active school.
+        if (in_array($config['table'], TenantTables::all(), true)) {
+            $query->where('school_id', app(TenantContext::class)->id());
+        }
+
         if ($request->filled('q') && ! empty($config['search'])) {
             $term = '%'.$request->string('q').'%';
             $query->where(function ($q) use ($config, $term) {
@@ -79,15 +84,28 @@ class ReferenceController extends Controller
         $this->authorizeAction($config['write']);
 
         $key = $config['id'] ?? 'id';
-        $exists = DB::table($config['table'])->where($key, $id)->exists();
+        $query = DB::table($config['table'])->where($key, $id);
+        if (in_array($config['table'], TenantTables::all(), true)) {
+            $query->where('school_id', app(TenantContext::class)->id());
+        }
+        $exists = $query->exists();
         abort_unless($exists, 404);
 
         $data = $this->validated($config, $request);
 
-        DB::table($config['table'])->where($key, $id)->update($data);
+        $updateQuery = DB::table($config['table'])->where($key, $id);
+        if (in_array($config['table'], TenantTables::all(), true)) {
+            $updateQuery->where('school_id', app(TenantContext::class)->id());
+        }
+        $updateQuery->update($data);
         activity('administration')->withProperties(['resource' => $resource, 'id' => $id])->log("{$resource}.updated");
 
-        return DB::table($config['table'])->where($key, $id)->first();
+        $fetchQuery = DB::table($config['table'])->where($key, $id);
+        if (in_array($config['table'], TenantTables::all(), true)) {
+            $fetchQuery->where('school_id', app(TenantContext::class)->id());
+        }
+
+        return $fetchQuery->first();
     }
 
     public function destroy(string $resource, string|int $id)
@@ -98,7 +116,11 @@ class ReferenceController extends Controller
         $key = $config['id'] ?? 'id';
 
         try {
-            DB::table($config['table'])->where($key, $id)->delete();
+            $deleteQuery = DB::table($config['table'])->where($key, $id);
+            if (in_array($config['table'], TenantTables::all(), true)) {
+                $deleteQuery->where('school_id', app(TenantContext::class)->id());
+            }
+            $deleteQuery->delete();
         } catch (QueryException $e) {
             throw ValidationException::withMessages([
                 'id' => 'This record is referenced by other data and cannot be deleted.',

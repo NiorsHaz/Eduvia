@@ -66,8 +66,8 @@ class DashboardController extends Controller
                 ->where('c.academic_year_id', $yearId)
                 ->where('c.status', 'open')
                 ->selectRaw('(c.amount
-                    + COALESCE((SELECT SUM(a.amount) FROM charge_adjustments a WHERE a.charge_id = c.id AND a.status = \'approved\'), 0)
-                    - COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa WHERE pa.charge_id = c.id), 0)) as due')
+                    + COALESCE((SELECT SUM(a.amount) FROM charge_adjustments a WHERE a.charge_id = c.id AND a.status = \'approved\' AND a.school_id = c.school_id), 0)
+                    - COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa WHERE pa.charge_id = c.id AND pa.school_id = c.school_id), 0)) as due')
                 ->get()->sum('due');
         }
 
