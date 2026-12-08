@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\School;
+use App\Rules\TenantExists;
 use App\Support\ReferenceRegistry;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantNotResolved;
@@ -13,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Unique;
 use Illuminate\Validation\ValidationException;
 
 class ReferenceController extends Controller
@@ -140,14 +142,18 @@ class ReferenceController extends Controller
 
     private function validated(array $config, Request $request): array
     {
-        $rules = $config['rules'];
+        // Scope exists: checks on tenant tables to the active school so a request
+        // cannot reference another tenant's record.
+        $rules = [];
+        foreach ($config['rules'] ?? [] as $field => $rule) {
+            $rules[$field] = $this->scopeExistsRules($rule);
+        }
 
-        // Unique codes are scoped to their own table.
-        foreach (['code'] as $unique) {
-            if (isset($config['fields']) && in_array($unique, $config['fields'], true)
-                && in_array($unique, ['code'], true) && $this->hasUniqueCode($config['table'])) {
-                $rules[$unique] = ['required', 'string', 'max:40', Rule::unique($config['table'], $unique)->ignore($request->route('id'))];
-            }
+        // Unique codes are scoped to their own table and tenant.
+        if (isset($config['fields']) && in_array('code', $config['fields'], true) && $this->hasUniqueCode($config['table'])) {
+            $rule = Rule::unique($config['table'], 'code')->ignore($request->route('id'));
+            $this->scopeUniqueToTenant($rule, $config['table']);
+            $rules['code'] = ['required', 'string', 'max:40', $rule];
         }
 
         // Uniqueness declared per resource: a duplicate name, a member listed twice in
@@ -166,6 +172,8 @@ class ReferenceController extends Controller
                 $rule->where($column, $request->input($column));
             }
 
+            $this->scopeUniqueToTenant($rule, $config['table']);
+
             $existing = $rules[$field] ?? [];
             $rules[$field] = array_merge(
                 is_string($existing) ? explode('|', $existing) : Arr::wrap($existing),
@@ -176,6 +184,53 @@ class ReferenceController extends Controller
         $data = $request->validate($rules);
 
         return array_intersect_key($data, array_flip($config['fields']));
+    }
+
+    /**
+     * Convert `exists:table,column` rules on tenant tables into TenantExists so
+     * foreign keys cannot reference another school's record. Platform tables
+     * (users, roles, ...) keep the plain `exists:` rule.
+     */
+    private function scopeExistsRules(string|array $rule): string|array
+    {
+        if (is_array($rule)) {
+            return array_map(fn ($r) => $this->scopeExistsRules($r), $rule);
+        }
+
+        $segments = explode('|', $rule);
+        $out = [];
+        foreach ($segments as $segment) {
+            if (str_starts_with($segment, 'exists:')) {
+                $parts = explode(',', substr($segment, 7), 2);
+                $table = $parts[0];
+                $column = $parts[1] ?? 'id';
+                if (in_array($table, TenantTables::all(), true)) {
+                    $out[] = new TenantExists($table, $column);
+
+                    continue;
+                }
+            }
+            $out[] = $segment;
+        }
+
+        return count($out) === 1 ? $out[0] : $out;
+    }
+
+    /**
+     * Scope a Rule::unique to the active tenant when the table is tenant-scoped.
+     * When no tenant is resolved the rule stays unscoped (stricter global
+     * uniqueness), avoiding a fail-open.
+     */
+    private function scopeUniqueToTenant(Unique $rule, string $table): void
+    {
+        if (! in_array($table, TenantTables::all(), true)) {
+            return;
+        }
+
+        $tenantId = app(TenantContext::class)->id();
+        if ($tenantId !== null) {
+            $rule->where('school_id', $tenantId);
+        }
     }
 
     private function hasUniqueCode(string $table): bool
