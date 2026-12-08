@@ -46,6 +46,19 @@ class ModuleFlagsTest extends TestCase
         $this->assertNotContains('finance', $school->fresh()->enabled_modules ?? []);
     }
 
+    public function test_disabled_module_hides_settings_groups(): void
+    {
+        $all = array_keys((array) config('modules.modules', []));
+        $school = School::first();
+        $school->update(['enabled_modules' => array_values(array_diff($all, ['academics']))]);
+
+        Sanctum::actingAs($this->userWith('settings.view'));
+
+        $response = $this->getJson('/api/v1/settings')->assertOk();
+        $modules = array_keys($response->json('modules'));
+        $this->assertNotContains('grading', $modules);
+    }
+
     public function test_disabled_module_blocks_its_routes(): void
     {
         $all = array_keys((array) config('modules.modules', []));

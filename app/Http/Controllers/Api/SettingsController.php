@@ -16,6 +16,7 @@ use App\Models\Term;
 use App\Rules\TenantExists;
 use App\Services\PolicyService;
 use App\Services\SettingService;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -39,21 +40,41 @@ class SettingsController extends Controller
 
         $resolved = $this->settings->all($scope);
 
-        $definitions = $this->settings->definitions()->map(fn ($definition) => [
-            'key' => $definition->key,
-            'module' => $definition->module,
-            'label_key' => $definition->label_key,
-            'description_key' => $definition->description_key,
-            'value_type' => $definition->value_type,
-            'allowed_values' => $definition->allowed_values,
-            'default_value' => $definition->default_value,
-            'allowed_scopes' => $definition->allowed_scopes,
-            'value' => $resolved[$definition->key] ?? $definition->default_value,
-            'is_default' => ! Setting::where('key', $definition->key)
-                ->where('campus_id', $scope['campus_id'])
-                ->where('academic_year_id', $scope['academic_year_id'])
-                ->where('level_id', $scope['level_id'])->exists(),
-        ])->groupBy('module');
+        $settingsModuleMap = [
+            'students' => 'people',
+            'attendance' => 'attendance',
+            'grading' => 'academics',
+            'finance' => 'finance',
+            'reportcard' => 'academics',
+            'activities' => 'activities',
+        ];
+
+        $definitions = $this->settings->definitions()
+            ->filter(function ($definition) use ($settingsModuleMap) {
+                $feature = $settingsModuleMap[$definition->module] ?? null;
+                if ($feature === null) {
+                    return true;
+                }
+
+                $school = app(TenantContext::class)->school();
+
+                return $school ? $school->hasModule($feature) : true;
+            })
+            ->map(fn ($definition) => [
+                'key' => $definition->key,
+                'module' => $definition->module,
+                'label_key' => $definition->label_key,
+                'description_key' => $definition->description_key,
+                'value_type' => $definition->value_type,
+                'allowed_values' => $definition->allowed_values,
+                'default_value' => $definition->default_value,
+                'allowed_scopes' => $definition->allowed_scopes,
+                'value' => $resolved[$definition->key] ?? $definition->default_value,
+                'is_default' => ! Setting::where('key', $definition->key)
+                    ->where('campus_id', $scope['campus_id'])
+                    ->where('academic_year_id', $scope['academic_year_id'])
+                    ->where('level_id', $scope['level_id'])->exists(),
+            ])->groupBy('module');
 
         return ['scope' => $scope, 'modules' => $definitions];
     }

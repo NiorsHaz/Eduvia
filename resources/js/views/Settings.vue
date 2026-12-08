@@ -19,7 +19,7 @@ import Tag from 'primevue/tag';
 import CrudTable from '../components/CrudTable.vue';
 import { useToast } from 'primevue/usetoast';
 import { api, firstError } from '../api';
-import { can } from '../stores/auth';
+import { auth, can } from '../stores/auth';
 import { lookups, currentYear } from '../stores/lookups';
 import { hydrateSchool } from '../stores/school';
 import { number, humanize } from '../lib/format';
@@ -28,6 +28,25 @@ const toast = useToast();
 const tab = ref('general');
 const modules = ref({});
 const moduleFlags = ref([]);
+
+const SETTINGS_MODULE_MAP = {
+    students: 'people',
+    attendance: 'attendance',
+    grading: 'academics',
+    finance: 'finance',
+    reportcard: 'academics',
+    activities: 'activities',
+};
+
+const visibleModules = computed(() => {
+    const enabled = auth.user?.modules || [];
+    return Object.fromEntries(
+        Object.entries(modules.value).filter(([key]) => {
+            const feature = SETTINGS_MODULE_MAP[key];
+            return !feature || enabled.includes(feature);
+        })
+    );
+});
 const policies = ref([]);
 const metrics = ref([]);
 const policyDialog = ref(false);
@@ -423,7 +442,7 @@ onMounted(async () => {
                 </TabPanel>
 
                 <TabPanel value="general">
-                    <div v-for="(definitions, module) in modules" :key="module" class="card" style="margin-bottom: 14px">
+                    <div v-for="(definitions, module) in visibleModules" :key="module" class="card" style="margin-bottom: 14px">
                         <h3 class="section-title">{{ moduleLabels[module] || module }}</h3>
                         <div class="settings-list">
                             <div v-for="setting in definitions" :key="setting.key" class="setting-row">
