@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\ActivityController;
+use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AuditController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ChargeController;
@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\FeeController;
 use App\Http\Controllers\Api\FinanceReportController;
 use App\Http\Controllers\Api\GradebookController;
 use App\Http\Controllers\Api\GuardianController;
+use App\Http\Controllers\Api\ModuleController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PolicyController;
 use App\Http\Controllers\Api\PortalController;
@@ -36,6 +37,7 @@ use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsurePasswordIsCurrent;
 use App\Http\Middleware\EnsureSchoolAccess;
 use App\Http\Middleware\ResolveSchool;
+use App\Models\FeeGenerationRun;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
 
@@ -173,6 +175,8 @@ Route::prefix('v1')->group(function () {
         Route::middleware('permission:settings.view')->group(function () {
             Route::get('school-profile', [SchoolProfileController::class, 'show']);
             Route::get('settings', [SettingsController::class, 'registry']);
+            Route::get('settings/modules', [ModuleController::class, 'index'])->middleware('permission:settings.view');
+            Route::put('settings/modules/{module}', [ModuleController::class, 'update'])->middleware('permission:settings.manage');
             Route::get('grading-policies', [SettingsController::class, 'policies']);
             Route::get('grading-policies/{policy}', [SettingsController::class, 'showPolicy']);
             Route::get('grading-policies/{policy}/subject-rules', [SettingsController::class, 'subjectRules']);
@@ -407,7 +411,7 @@ Route::prefix('v1')->group(function () {
             Route::get('finance/reversals', [PaymentController::class, 'reversals']);
             Route::get('finance/summary', [FinanceReportController::class, 'summary']);
             Route::get('finance/cash-closings', [FinanceReportController::class, 'cashClosings']);
-            Route::get('finance/generation-runs', fn () => \App\Models\FeeGenerationRun::orderByDesc('id')->limit(50)->get());
+            Route::get('finance/generation-runs', fn () => FeeGenerationRun::orderByDesc('id')->limit(50)->get());
             Route::get('expenses', [ExpenseController::class, 'index']);
             Route::get('finance/student-discounts', [FeeController::class, 'studentDiscounts']);
         });

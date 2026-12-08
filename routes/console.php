@@ -1,12 +1,19 @@
 <?php
 
+use App\Models\Campus;
 use App\Models\School;
+use App\Models\SchoolMembership;
+use App\Models\SchoolModule;
+use App\Models\SchoolProfile;
+use App\Models\User;
 use App\Services\NotificationService;
 use App\Services\PermissionSync;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schedule;
+use Spatie\Permission\Models\Role;
 
 Artisan::command('permissions:sync', function () {
     PermissionSync::sync();
@@ -55,6 +62,79 @@ Artisan::command('comms:dispatch', function (NotificationService $notifications)
 
     $this->info("Total — Relances de frais : {$totalReminders} · Annonces publiées : {$totalAnnouncements}");
 })->purpose('Queue due fee reminders and release scheduled announcements for every school');
+
+Artisan::command('school:provision {name} {slug} {email} {--password=}', function () {
+    $name = (string) $this->argument('name');
+    $slug = (string) $this->argument('slug');
+    $email = (string) $this->argument('email');
+    $password = (string) ($this->option('password') ?: $this->secret('Admin password'));
+
+    if (School::query()->where('slug', $slug)->exists()) {
+        $this->error("A school with slug '{$slug}' already exists.");
+
+        return 1;
+    }
+
+    if (User::query()->where('email', $email)->exists()) {
+        $this->error("A user with email '{$email}' already exists.");
+
+        return 1;
+    }
+
+    $school = School::create([
+        'name' => $name,
+        'slug' => $slug,
+        'status' => 'trial',
+        'timezone' => config('school.timezone', 'Indian/Antananarivo'),
+        'currency' => config('school.currency', 'MGA'),
+        'trial_ends_at' => now()->addDays(30),
+    ]);
+
+    app(TenantContext::class)->set($school);
+
+    $campus = Campus::create([
+        'school_id' => $school->id,
+        'name' => $name.' — Campus principal',
+        'code' => strtoupper(substr($slug, 0, 6)),
+        'is_main' => true,
+    ]);
+
+    SchoolProfile::currentOrCreate();
+
+    foreach (array_keys(config('modules.modules', [])) as $module) {
+        SchoolModule::create([
+            'school_id' => $school->id,
+            'module' => $module,
+            'enabled' => true,
+            'enabled_at' => now(),
+        ]);
+    }
+
+    $user = User::create([
+        'name' => 'Administrateur',
+        'email' => $email,
+        'password' => Hash::make($password),
+        'status' => 'active',
+        'default_school_id' => $school->id,
+        'must_change_password' => true,
+    ]);
+
+    SchoolMembership::create([
+        'school_id' => $school->id,
+        'user_id' => $user->id,
+        'status' => 'active',
+        'joined_at' => now(),
+    ]);
+
+    $role = Role::firstOrCreate(['name' => 'director', 'guard_name' => 'web']);
+    $user->assignRole($role);
+
+    $this->info("School '{$name}' ({$slug}) provisioned.");
+    $this->info("Campus: {$campus->name}");
+    $this->info("Admin: {$email} (must change password on first login)");
+
+    return 0;
+})->purpose('Provision a new school with a campus and an admin account');
 
 // One daily pass: the unique reminder index makes a second run harmless.
 Schedule::command('comms:dispatch')->dailyAt('07:00');
