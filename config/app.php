@@ -96,7 +96,6 @@ return [
     */
 
     'cipher' => 'AES-256-CBC',
-    'platform_admin_token' => env('PLATFORM_ADMIN_TOKEN'),
 
     'key' => env('APP_KEY'),
 
