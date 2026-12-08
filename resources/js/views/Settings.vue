@@ -27,6 +27,7 @@ import { number, humanize } from '../lib/format';
 const toast = useToast();
 const tab = ref('general');
 const modules = ref({});
+const moduleFlags = ref([]);
 const policies = ref([]);
 const metrics = ref([]);
 const policyDialog = ref(false);
@@ -109,6 +110,20 @@ async function saveProfile() {
 async function loadRegistry() {
     const response = await api.get('/settings', { academic_year_id: scope.value.academic_year_id, level_id: scope.value.level_id });
     modules.value = response.modules;
+}
+
+async function loadModuleFlags() {
+    moduleFlags.value = await api.get('/settings/modules');
+}
+
+async function toggleModule(module, enabled) {
+    try {
+        await api.put(`/settings/modules/${module.module}`, { enabled });
+        module.enabled = enabled;
+        toast.add({ severity: 'success', summary: enabled ? 'Module activé' : 'Module désactivé', life: 1800 });
+    } catch (e) {
+        toast.add({ severity: 'error', summary: 'Erreur', detail: firstError(e), life: 5000 });
+    }
 }
 
 async function loadPolicies() {
@@ -288,7 +303,7 @@ async function deleteRule(rule) {
 const writable = computed(() => can('settings.manage'));
 
 onMounted(async () => {
-    await Promise.all([loadRegistry(), loadPolicies(), loadMetrics(), loadProfile()]);
+    await Promise.all([loadRegistry(), loadPolicies(), loadMetrics(), loadProfile(), loadModuleFlags()]);
 });
 </script>
 
@@ -308,6 +323,7 @@ onMounted(async () => {
         <Tabs v-model:value="tab">
             <TabList>
                 <Tab value="identity">Identité</Tab>
+                <Tab value="modules">Modules</Tab>
                 <Tab value="general">Paramètres</Tab>
                 <Tab value="notation">Politiques de notation</Tab>
                 <Tab value="promotion">Promotion</Tab>
@@ -315,6 +331,23 @@ onMounted(async () => {
             </TabList>
 
             <TabPanels>
+                <TabPanel value="modules">
+                    <div class="card">
+                        <h3 class="section-title">Modules activés</h3>
+                        <p class="hint" style="margin-top: 0">Désactiver un module masque ses écrans et bloque ses routes pour cet établissement.</p>
+                        <div class="settings-list">
+                            <div v-for="module in moduleFlags" :key="module.module" class="setting-row">
+                                <div class="setting-copy">
+                                    <div class="setting-label">{{ module.label }}</div>
+                                    <div class="hint">{{ module.module }}</div>
+                                </div>
+                                <div class="setting-input">
+                                    <ToggleSwitch v-model="module.enabled" :disabled="!writable" @change="toggleModule(module, module.enabled)" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </TabPanel>
                 <TabPanel value="identity">
                     <div class="card">
                         <h3 class="section-title">Identité de l’établissement</h3>

@@ -138,5 +138,28 @@ Artisan::command('school:provision {name} {slug} {email} {--password=}', functio
     return 0;
 })->purpose('Provision a new school with a campus and an admin account');
 
+Artisan::command('school:modules:backfill', function () {
+    $modules = array_keys(config('modules.modules', []));
+    $count = 0;
+
+    foreach (School::query()->get() as $school) {
+        app(TenantContext::class)->set($school);
+
+        foreach ($modules as $module) {
+            SchoolModule::firstOrCreate(
+                ['school_id' => $school->id, 'module' => $module],
+                ['enabled' => true, 'enabled_at' => now()]
+            );
+            $count++;
+        }
+    }
+
+    app(TenantContext::class)->clear();
+
+    $this->info("Backfilled {$count} module rows.");
+
+    return 0;
+})->purpose('Create missing school_modules rows for every school');
+
 // One daily pass: the unique reminder index makes a second run harmless.
 Schedule::command('comms:dispatch')->dailyAt('07:00');
