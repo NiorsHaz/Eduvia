@@ -29,20 +29,13 @@ const tab = ref('general');
 const modules = ref({});
 const moduleFlags = ref([]);
 
-const SETTINGS_MODULE_MAP = {
-    students: 'people',
-    attendance: 'attendance',
-    grading: 'academics',
-    finance: 'finance',
-    reportcard: 'academics',
-    activities: 'activities',
-};
+const moduleMap = ref({});
 
 const visibleModules = computed(() => {
     const enabled = auth.user?.modules || [];
     return Object.fromEntries(
         Object.entries(modules.value).filter(([key]) => {
-            const feature = SETTINGS_MODULE_MAP[key];
+            const feature = moduleMap.value[key];
             return !feature || enabled.includes(feature);
         })
     );
@@ -128,7 +121,8 @@ async function saveProfile() {
 
 async function loadRegistry() {
     const response = await api.get('/settings', { academic_year_id: scope.value.academic_year_id, level_id: scope.value.level_id });
-    modules.value = response.modules;
+    modules.value = response.modules || {};
+    moduleMap.value = response.module_map || {};
 }
 
 async function loadModuleFlags() {

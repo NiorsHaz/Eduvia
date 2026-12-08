@@ -40,14 +40,7 @@ class SettingsController extends Controller
 
         $resolved = $this->settings->all($scope);
 
-        $settingsModuleMap = [
-            'students' => 'people',
-            'attendance' => 'attendance',
-            'grading' => 'academics',
-            'finance' => 'finance',
-            'reportcard' => 'academics',
-            'activities' => 'activities',
-        ];
+        $settingsModuleMap = (array) config('modules.settings_modules', []);
 
         $definitions = $this->settings->definitions()
             ->filter(function ($definition) use ($settingsModuleMap) {
@@ -76,7 +69,7 @@ class SettingsController extends Controller
                     ->where('level_id', $scope['level_id'])->exists(),
             ])->groupBy('module');
 
-        return ['scope' => $scope, 'modules' => $definitions];
+        return ['scope' => $scope, 'modules' => $definitions, 'module_map' => $settingsModuleMap];
     }
 
     public function updateSetting(Request $request)

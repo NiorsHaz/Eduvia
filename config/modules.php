@@ -20,4 +20,12 @@ return [
         'compliance' => 'Compliance',
         'settings' => 'Settings',
     ],
+    'settings_modules' => [
+        'students' => 'people',
+        'attendance' => 'attendance',
+        'grading' => 'academics',
+        'finance' => 'finance',
+        'reportcard' => 'academics',
+        'activities' => 'activities',
+    ],
 ];
