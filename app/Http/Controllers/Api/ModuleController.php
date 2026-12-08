@@ -36,21 +36,7 @@ class ModuleController extends Controller
             abort(404, 'No school resolved.');
         }
 
-        $modules = $school->moduleList();
-
-        if ($data['enabled'] && ! in_array($module, $modules, true)) {
-            $modules[] = $module;
-        }
-
-        if (! $data['enabled']) {
-            $modules = array_values(array_diff($modules, [$module]));
-        }
-
-        // If all modules enabled, store null to mean "all".
-        $all = array_keys((array) config('modules.modules', []));
-        $school->update([
-            'enabled_modules' => count($modules) === count($all) ? null : $modules,
-        ]);
+        $school->setModuleEnabled($module, $data['enabled']);
 
         return ['module' => $module, 'enabled' => $data['enabled']];
     }

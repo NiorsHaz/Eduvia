@@ -45,6 +45,29 @@ class School extends Model
         return in_array($module, $modules, true);
     }
 
+    public function setModuleEnabled(string $module, bool $enabled): void
+    {
+        if (! array_key_exists($module, (array) config('modules.modules', []))) {
+            return;
+        }
+
+        $modules = $this->moduleList();
+
+        if ($enabled && ! in_array($module, $modules, true)) {
+            $modules[] = $module;
+        }
+
+        if (! $enabled) {
+            $modules = array_values(array_diff($modules, [$module]));
+        }
+
+        $all = array_keys((array) config('modules.modules', []));
+
+        $this->update([
+            'enabled_modules' => count($modules) === count($all) ? null : $modules,
+        ]);
+    }
+
     /** @return list<string> */
     public function moduleList(): array
     {

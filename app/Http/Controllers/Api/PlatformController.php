@@ -73,20 +73,7 @@ class PlatformController extends Controller
 
         $school = School::findOrFail($school);
 
-        $modules = $school->moduleList();
-
-        if ($data['enabled'] && ! in_array($module, $modules, true)) {
-            $modules[] = $module;
-        }
-
-        if (! $data['enabled']) {
-            $modules = array_values(array_diff($modules, [$module]));
-        }
-
-        $all = array_keys((array) config('modules.modules', []));
-        $school->update([
-            'enabled_modules' => count($modules) === count($all) ? null : $modules,
-        ]);
+        $school->setModuleEnabled($module, $data['enabled']);
 
         return ['module' => $module, 'enabled' => $data['enabled']];
     }
