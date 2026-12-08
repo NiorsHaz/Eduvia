@@ -17,6 +17,8 @@ class RestoreTenantContext
 {
     public function handle(object $job, callable $next): void
     {
+        $setByMiddleware = false;
+
         if (method_exists($job, 'tenantSchoolId')) {
             $schoolId = $job->tenantSchoolId();
 
@@ -25,6 +27,7 @@ class RestoreTenantContext
 
                 if ($school !== null) {
                     app(TenantContext::class)->set($school);
+                    $setByMiddleware = true;
                 }
             }
         }
@@ -32,7 +35,9 @@ class RestoreTenantContext
         try {
             $next($job);
         } finally {
-            app(TenantContext::class)->clear();
+            if ($setByMiddleware) {
+                app(TenantContext::class)->clear();
+            }
         }
     }
 
