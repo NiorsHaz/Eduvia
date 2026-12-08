@@ -35,6 +35,11 @@ return new class extends Migration
                 ]);
             }
         }
+
+        $all = array_keys((array) config('modules.modules', []));
+        DB::table('schools')->whereNull('enabled_modules')->update([
+            'enabled_modules' => json_encode($all),
+        ]);
     }
 
     public function down(): void

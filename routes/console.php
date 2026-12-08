@@ -88,6 +88,7 @@ Artisan::command('school:provision {name} {slug} {email} {--password=}', functio
         'timezone' => config('school.timezone', 'Indian/Antananarivo'),
         'currency' => config('school.currency', 'MGA'),
         'trial_ends_at' => now()->addDays(30),
+        'enabled_modules' => array_keys((array) config('modules.modules', [])),
     ]);
 
     app(TenantContext::class)->set($school);

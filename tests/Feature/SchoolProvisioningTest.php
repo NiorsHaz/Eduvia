@@ -39,7 +39,7 @@ class SchoolProvisioningTest extends TestCase
             'status' => 'active',
         ]);
 
-        $this->assertNull($school->fresh()->enabled_modules);
+        $this->assertEquals(array_keys((array) config('modules.modules', [])), $school->fresh()->enabled_modules);
     }
 
     public function test_school_provision_rejects_duplicate_slug(): void

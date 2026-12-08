@@ -36,21 +36,11 @@ class School extends Model
 
     public function hasModule(string $module): bool
     {
-        $modules = $this->enabled_modules;
-
-        if ($modules === null) {
-            return true;
-        }
-
-        return in_array($module, $modules, true);
+        return in_array($module, $this->moduleList(), true);
     }
 
     public function setModuleEnabled(string $module, bool $enabled): void
     {
-        if (! array_key_exists($module, (array) config('modules.modules', []))) {
-            return;
-        }
-
         $modules = $this->moduleList();
 
         if ($enabled && ! in_array($module, $modules, true)) {
@@ -61,18 +51,14 @@ class School extends Model
             $modules = array_values(array_diff($modules, [$module]));
         }
 
-        $all = array_keys((array) config('modules.modules', []));
-
-        $this->update([
-            'enabled_modules' => count($modules) === count($all) ? null : $modules,
-        ]);
+        $this->update(['enabled_modules' => array_values($modules)]);
     }
 
     /** @return list<string> */
     public function moduleList(): array
     {
         if ($this->enabled_modules === null) {
-            return array_keys(config('modules.modules', []));
+            return array_keys((array) config('modules.modules', []));
         }
 
         return array_values($this->enabled_modules);
