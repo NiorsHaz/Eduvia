@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\LoginHistory;
+use App\Models\School;
 use App\Models\SchoolProfile;
 use App\Models\User;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -25,6 +27,27 @@ class AuthController extends Controller
             ->first();
 
         $valid = $user && Hash::check($data['password'], $user->password);
+
+        // Login runs before the tenant middleware, so resolve the school from
+        // the account (or its only active membership) before any school-scoped
+        // record is touched.
+        if ($user) {
+            $schoolId = $user->default_school_id;
+
+            if (! $schoolId) {
+                $schoolId = $user->schoolMemberships()
+                    ->where('status', 'active')
+                    ->value('school_id');
+            }
+
+            if ($schoolId) {
+                $school = School::find($schoolId);
+
+                if ($school) {
+                    app(TenantContext::class)->set($school);
+                }
+            }
+        }
 
         LoginHistory::create([
             'user_id' => $user?->id,

@@ -26,7 +26,23 @@ trait BelongsToSchool
             $id = app(TenantContext::class)->id();
 
             if ($id === null) {
-                throw new TenantNotResolved('No tenant context is resolved when creating a school-scoped record.');
+                // Some tenant tables (e.g. login_history) legitimately allow a
+                // null school_id when no tenant is resolved yet (signed-out
+                // requests). Fail closed only when the column is non-nullable.
+                $nullable = false;
+
+                foreach (Schema::getColumns($model->getTable()) as $column) {
+                    if (($column['name'] ?? null) === 'school_id') {
+                        $nullable = (bool) ($column['nullable'] ?? false);
+                        break;
+                    }
+                }
+
+                if (! $nullable) {
+                    throw new TenantNotResolved('No tenant context is resolved when creating a school-scoped record.');
+                }
+
+                return;
             }
 
             $model->school_id = $id;

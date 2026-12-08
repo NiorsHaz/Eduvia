@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToSchool;
+use App\Models\Scopes\SchoolScope;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Model;
 
@@ -58,10 +59,11 @@ class SchoolProfile extends Model
         $id = static::currentSchoolId();
 
         if ($id) {
-            return static::query()->where('school_id', $id)->first();
+            return static::query()->withoutGlobalScope(SchoolScope::class)
+                ->where('school_id', $id)->first();
         }
 
-        return static::query()->first();
+        return static::query()->withoutGlobalScopes()->first();
     }
 
     public static function currentOrCreate(): self
