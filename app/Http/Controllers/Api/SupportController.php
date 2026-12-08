@@ -14,6 +14,7 @@ use App\Models\SupportPlan;
 use App\Services\SupportPlanService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class SupportController extends Controller
 {
@@ -372,7 +373,7 @@ class SupportController extends Controller
         // A review date can never precede the plan start, whichever field moved.
         $startedOn = $data['started_on'] ?? $plan?->started_on?->toDateString();
         if ($startedOn && filled($data['review_on'] ?? null) && $data['review_on'] < $startedOn) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'review_on' => 'The review date must be on or after the start date.',
             ]);
         }

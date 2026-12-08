@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AcademicYear;
 use App\Models\Charge;
 use App\Models\ChargeAdjustment;
 use App\Models\Classroom;
@@ -317,7 +318,7 @@ class FeeService
             return $existing;
         }
 
-        $yearName = \App\Models\AcademicYear::find($academicYearId)?->name ?? (string) $academicYearId;
+        $yearName = AcademicYear::find($academicYearId)?->name ?? (string) $academicYearId;
 
         return Invoice::create([
             'invoice_number' => $this->numbers->next('invoice', $yearName),

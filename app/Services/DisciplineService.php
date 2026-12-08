@@ -9,6 +9,7 @@ use App\Models\DisciplineIncident;
 use App\Models\Student;
 use App\Models\Term;
 use App\Models\User;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -209,8 +210,12 @@ class DisciplineService
     {
         $termId = $termId ?: $this->currentTermId();
 
+        $tenantId = app(TenantContext::class)->id();
+
         $rows = DB::table('attendance_records as r')
             ->join('attendance_sessions as s', 's.id', '=', 'r.session_id')
+            ->where('r.school_id', $tenantId)
+            ->where('s.school_id', $tenantId)
             ->when($termId, fn ($q) => $q->where('s.term_id', $termId))
             ->groupBy('r.student_id')
             ->selectRaw("r.student_id, COUNT(*) as marked, SUM(CASE WHEN r.status = 'absent' THEN 1 ELSE 0 END) as unexcused")
@@ -263,7 +268,10 @@ class DisciplineService
     {
         $termId = $termId ?: $this->currentTermId();
 
+        $tenantId = app(TenantContext::class)->id();
+
         $base = fn () => DB::table('discipline_incidents as i')
+            ->where('i.school_id', $tenantId)
             ->when($termId, fn ($q) => $q->where('i.term_id', $termId));
 
         $byCategory = $base()
@@ -284,6 +292,8 @@ class DisciplineService
 
         $consequences = DB::table('discipline_actions as a')
             ->join('discipline_incidents as i', 'i.id', '=', 'a.discipline_incident_id')
+            ->where('a.school_id', $tenantId)
+            ->where('i.school_id', $tenantId)
             ->when($termId, fn ($q) => $q->where('i.term_id', $termId))
             ->selectRaw('a.type, count(*) as total')
             ->groupBy('a.type')
@@ -312,8 +322,11 @@ class DisciplineService
 
     public function staffWithAccounts(): array
     {
+        $tenantId = app(TenantContext::class)->id();
+
         return DB::table('staff')
             ->join('users', 'users.id', '=', 'staff.user_id')
+            ->where('staff.school_id', $tenantId)
             ->whereNull('staff.deleted_at')
             ->orderBy('staff.last_name')
             ->get(['users.id', 'staff.first_name', 'staff.last_name'])

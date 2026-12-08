@@ -2,13 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class GradingPolicy extends Model
 {
-    protected $guarded = [];
+    use BelongsToSchool;
+
+    protected $guarded = ['school_id'];
 
     protected $casts = [
         'term_weights' => 'array',

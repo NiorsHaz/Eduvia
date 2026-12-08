@@ -9,6 +9,8 @@ use App\Models\MaintenanceTask;
 use App\Models\Room;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\TenantNotResolved;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -195,7 +197,10 @@ class FacilityService
         $yearId = AcademicYear::query()->where('is_current', true)->value('id')
             ?? AcademicYear::query()->orderByDesc('start_date')->value('id');
 
+        $tenantId = app(TenantContext::class)->id();
+
         $booked = DB::table('timetable_entries')
+            ->where('school_id', $tenantId)
             ->when($yearId, fn ($query) => $query->where('academic_year_id', $yearId))
             ->whereNotNull('room_id')
             ->get(['room_id', 'start_time', 'end_time'])
@@ -320,6 +325,7 @@ class FacilityService
                 $label = self::INSPECTION_LABELS[$inspection->type] ?? $inspection->type;
 
                 $inspection->compliance_item_id = DB::table('compliance_items')->insertGetId([
+                    'school_id' => app(TenantContext::class)->id() ?? throw new TenantNotResolved('No tenant context.'),
                     'title' => 'Contrôle '.$label.($inspection->authority ? ' — '.$inspection->authority : ''),
                     'authority' => $inspection->authority,
                     'due_on' => $inspection->next_due_on->toDateString(),

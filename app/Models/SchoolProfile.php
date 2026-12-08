@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -10,6 +12,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class SchoolProfile extends Model
 {
+    use BelongsToSchool;
+
     protected $fillable = [
         'legal_name',
         'short_name',
@@ -38,19 +42,37 @@ class SchoolProfile extends Model
         'display_name',
     ];
 
-    /** The table allows one row only (`singleton` is unique at database level). */
-    protected $hidden = [
-        'singleton',
-    ];
+    public static function currentSchoolId(): ?int
+    {
+        try {
+            $id = app(TenantContext::class)->id();
+        } catch (\Throwable $e) {
+            $id = null;
+        }
+
+        return $id ?: School::query()->value('id');
+    }
 
     public static function current(): ?self
     {
+        $id = static::currentSchoolId();
+
+        if ($id) {
+            return static::query()->where('school_id', $id)->first();
+        }
+
         return static::query()->first();
     }
 
     public static function currentOrCreate(): self
     {
-        return static::query()->firstOrCreate(['singleton' => 1], [
+        $existing = static::current();
+
+        if ($existing) {
+            return $existing;
+        }
+
+        return static::create([
             'legal_name' => config('school.name'),
             'short_name' => config('school.name'),
             'school_type' => 'private',
@@ -81,5 +103,4 @@ class SchoolProfile extends Model
     {
         return (string) ($this->short_name ?: $this->legal_name);
     }
-
 }

@@ -6,6 +6,7 @@ use App\Models\Referral;
 use App\Models\Staff;
 use App\Models\SupportPlan;
 use App\Models\User;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 
 class SupportPlanService
@@ -52,8 +53,12 @@ class SupportPlanService
             return [];
         }
 
+        $tenantId = app(TenantContext::class)->id();
+
         $rows = DB::table('support_accommodations as a')
             ->join('support_plans as p', 'p.id', '=', 'a.support_plan_id')
+            ->where('a.school_id', $tenantId)
+            ->where('p.school_id', $tenantId)
             ->where('p.status', 'active')
             ->whereIn('p.student_id', $studentIds)
             ->distinct()
@@ -69,8 +74,12 @@ class SupportPlanService
 
     public function hasActiveAccommodations(int $studentId): bool
     {
+        $tenantId = app(TenantContext::class)->id();
+
         return DB::table('support_accommodations as a')
             ->join('support_plans as p', 'p.id', '=', 'a.support_plan_id')
+            ->where('a.school_id', $tenantId)
+            ->where('p.school_id', $tenantId)
             ->where('p.student_id', $studentId)
             ->where('p.status', 'active')
             ->exists();
@@ -119,6 +128,7 @@ class SupportPlanService
                 ->count(),
             'referrals_open' => Referral::whereIn('status', ['open', 'in_progress'])->count(),
             'sessions_this_month' => DB::table('counselling_sessions')
+                ->where('school_id', app(TenantContext::class)->id())
                 ->whereBetween('held_at', [today()->startOfMonth()->toDateString(), today()->endOfMonth()->toDateString()])
                 ->count(),
         ];

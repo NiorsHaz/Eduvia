@@ -29,7 +29,7 @@ class ReferenceSeeder extends Seeder
         $definitions = [
             // key, module, label, type, allowed, default, scopes
             ['students.number_format', 'students', "Format du numéro d'élève", 'string', null, '{YEAR}-{SEQ:5}', ['school', 'campus']],
-            ['attendance.mode', 'attendance', "Mode de présence", 'enum', ['daily', 'per_lesson'], 'daily', ['school', 'campus', 'level']],
+            ['attendance.mode', 'attendance', 'Mode de présence', 'enum', ['daily', 'per_lesson'], 'daily', ['school', 'campus', 'level']],
             ['attendance.late_minutes_as_absent', 'attendance', 'Minutes de retard comptées comme absence', 'integer', null, 0, ['school', 'level']],
             ['attendance.lates_equal_one_absence', 'attendance', 'Retards équivalents à une absence', 'integer', null, 0, ['school', 'level']],
             ['attendance.notify_parent_after', 'attendance', 'Notifier les parents après', 'enum', ['first_absence', 'two_consecutive', 'never'], 'first_absence', ['school', 'level']],

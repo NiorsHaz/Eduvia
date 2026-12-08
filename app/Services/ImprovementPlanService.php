@@ -15,6 +15,7 @@ use App\Models\Student;
 use App\Models\Term;
 use App\Models\TermResult;
 use App\Models\User;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -372,8 +373,12 @@ class ImprovementPlanService
 
     private function attendanceRate(?int $termId): array
     {
+        $tenantId = app(TenantContext::class)->id();
+
         $row = DB::table('attendance_records as r')
             ->join('attendance_sessions as s', 's.id', '=', 'r.session_id')
+            ->where('r.school_id', $tenantId)
+            ->where('s.school_id', $tenantId)
             ->when($termId, fn ($query) => $query->where('s.term_id', $termId))
             ->selectRaw("COUNT(*) as marked, SUM(CASE WHEN r.status IN ('present', 'late') THEN 1 ELSE 0 END) as attended")
             ->first();
@@ -407,6 +412,7 @@ class ImprovementPlanService
     private function graduationRate(): array
     {
         $row = DB::table('annual_results')
+            ->where('school_id', app(TenantContext::class)->id())
             ->whereIn('decision', ['promoted', 'repeat', 'council_review'])
             ->selectRaw("COUNT(*) as decided, SUM(CASE WHEN decision = 'promoted' THEN 1 ELSE 0 END) as promoted")
             ->first();

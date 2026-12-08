@@ -4,21 +4,21 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
+use App\Models\ActivityLog;
 use App\Models\AnnualResult;
 use App\Models\Assessment;
 use App\Models\AttendanceRecord;
-use App\Models\Charge;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Models\Policy;
 use App\Models\Staff;
 use App\Models\Student;
-use App\Models\Term;
 use App\Services\DisciplineService;
 use App\Services\FacilityService;
 use App\Services\NotificationService;
 use App\Services\SupportPlanService;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -36,6 +36,7 @@ class DashboardController extends Controller
         $year = AcademicYear::current() ?? AcademicYear::orderByDesc('start_date')->first();
         $term = $year?->terms()->where('data_entry_open', true)->first() ?? $year?->terms()->first();
         $yearId = $year?->id;
+        $tenantId = app(TenantContext::class)->id();
 
         $students = Student::where('status', 'enrolled')->count();
         $classes = $yearId ? Classroom::where('academic_year_id', $yearId)->count() : 0;
@@ -52,7 +53,7 @@ class DashboardController extends Controller
         $canViewFinance = (bool) $request->user()?->can('finance.view');
 
         $finance = ($yearId && $canViewFinance) ? [
-            'billed' => (int) DB::table('charges')->where('academic_year_id', $yearId)->where('status', 'open')->sum('amount'),
+            'billed' => (int) DB::table('charges')->where('school_id', $tenantId)->where('academic_year_id', $yearId)->where('status', 'open')->sum('amount'),
             'collected' => (int) Payment::where('academic_year_id', $yearId)->where('status', 'verified')->sum('amount'),
             'collected_this_month' => (int) Payment::where('academic_year_id', $yearId)->where('status', 'verified')
                 ->whereBetween('paid_at', [now()->startOfMonth(), now()->endOfMonth()])->sum('amount'),
@@ -61,6 +62,7 @@ class DashboardController extends Controller
 
         if ($finance) {
             $finance['outstanding'] = (int) DB::table('charges as c')
+                ->where('c.school_id', $tenantId)
                 ->where('c.academic_year_id', $yearId)
                 ->where('c.status', 'open')
                 ->selectRaw('(c.amount
@@ -73,7 +75,7 @@ class DashboardController extends Controller
             ->when($term, fn ($q) => $q->where('term_id', $term->id))->count();
 
         $needsSupport = $term
-            ? DB::table('term_results')->where('term_id', $term->id)->where('needs_support', true)->count()
+            ? DB::table('term_results')->where('school_id', $tenantId)->where('term_id', $term->id)->where('needs_support', true)->count()
             : 0;
 
         $pendingPromotions = $yearId
@@ -83,11 +85,11 @@ class DashboardController extends Controller
         // Compliance is its own permission: the tile is absent, not zeroed, for staff
         // who cannot open the calendar.
         $compliance = $request->user()?->can('compliance.view') ? [
-            'overdue' => DB::table('compliance_items')->where('status', '!=', 'done')
+            'overdue' => DB::table('compliance_items')->where('school_id', $tenantId)->where('status', '!=', 'done')
                 ->whereDate('due_on', '<', today())->count(),
-            'due_soon' => DB::table('compliance_items')->where('status', '!=', 'done')
+            'due_soon' => DB::table('compliance_items')->where('school_id', $tenantId)->where('status', '!=', 'done')
                 ->whereBetween('due_on', [today()->toDateString(), today()->addDays(30)->toDateString()])->count(),
-            'insurance_expiring' => DB::table('insurance_policies')->where('is_active', true)
+            'insurance_expiring' => DB::table('insurance_policies')->where('school_id', $tenantId)->where('is_active', true)
                 ->whereDate('expires_on', '<=', today()->addDays(30)->toDateString())->count(),
             'policy_reviews_due' => Policy::where('status', 'active')->whereNotNull('review_due_on')
                 ->whereDate('review_due_on', '<=', today()->addDays(30)->toDateString())->count(),
@@ -105,7 +107,7 @@ class DashboardController extends Controller
         // What the school could not deliver is a communications-only figure.
         $comms = $request->user()?->can('comms.view') ? $this->notifications->summaryCounts() : null;
 
-        $recent = \Spatie\Activitylog\Models\Activity::with('causer')
+        $recent = ActivityLog::with('causer')
             ->latest()->limit(8)->get()
             ->map(fn ($a) => [
                 'id' => $a->id,

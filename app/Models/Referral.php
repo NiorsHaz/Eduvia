@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Referral extends Model
 {
-    protected $guarded = [];
+    use BelongsToSchool;
+
+    protected $guarded = ['school_id'];
 
     protected $attributes = [
         'status' => 'open',
@@ -19,6 +22,7 @@ class Referral extends Model
     ];
 
     public const STATUSES = ['open', 'in_progress', 'closed', 'cancelled'];
+
     public const SERVICES = ['psychology', 'speech', 'medical', 'social_work', 'external_school', 'other'];
 
     public function student(): BelongsTo

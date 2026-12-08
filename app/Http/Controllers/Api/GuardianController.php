@@ -7,7 +7,6 @@ use App\Models\Guardian;
 use App\Models\Student;
 use App\Models\StudentGuardian;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class GuardianController extends Controller

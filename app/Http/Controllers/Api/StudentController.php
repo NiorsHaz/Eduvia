@@ -7,9 +7,13 @@ use App\Models\AcademicYear;
 use App\Models\Charge;
 use App\Models\Classroom;
 use App\Models\Enrollment;
+use App\Models\ImportBatch;
+use App\Models\ImportBatchError;
 use App\Models\Student;
 use App\Models\StudentHealthRecord;
+use App\Rules\TenantExists;
 use App\Services\SettingService;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -177,7 +181,7 @@ class StudentController extends Controller
     {
         $request->validate(['file' => 'required|file|mimes:csv,txt|max:2048']);
 
-        $batch = \App\Models\ImportBatch::create([
+        $batch = ImportBatch::create([
             'entity' => 'students',
             'file_name' => $request->file('file')->getClientOriginalName(),
             'status' => 'uploaded',
@@ -233,7 +237,7 @@ class StudentController extends Controller
                         try {
                             $this->openEnrollment($student, (int) $data['class_id'], now()->toDateString(), $request->user()->id);
                         } catch (\Throwable $e) {
-                            \App\Models\ImportBatchError::create([
+                            ImportBatchError::create([
                                 'batch_id' => $batch->id,
                                 'row_number' => $row['line'],
                                 'field' => 'class_id',
@@ -247,7 +251,7 @@ class StudentController extends Controller
             });
         } else {
             foreach ($errors as $error) {
-                \App\Models\ImportBatchError::create($error + ['batch_id' => $batch->id]);
+                ImportBatchError::create($error + ['batch_id' => $batch->id]);
             }
         }
 
@@ -261,7 +265,7 @@ class StudentController extends Controller
 
         return response()->json([
             'batch' => $batch,
-            'errors' => \App\Models\ImportBatchError::where('batch_id', $batch->id)->limit(100)->get(),
+            'errors' => ImportBatchError::where('batch_id', $batch->id)->limit(100)->get(),
             'imported' => $imported,
         ], $errors ? 422 : 201);
     }
@@ -329,8 +333,8 @@ class StudentController extends Controller
             'admission_date' => 'nullable|date',
             'exit_date' => 'nullable|date',
             'exit_reason' => 'nullable|string|max:160',
-            'student_category_id' => 'nullable|integer|exists:student_categories,id',
-            'class_id' => 'sometimes|nullable|integer|exists:classes,id',
+            'student_category_id' => ['nullable', 'integer', new TenantExists('student_categories')],
+            'class_id' => ['sometimes', 'nullable', 'integer', new TenantExists('classes')],
         ];
     }
 
@@ -347,6 +351,7 @@ class StudentController extends Controller
     private function attendanceSummary(int $studentId): array
     {
         return DB::table('attendance_records')
+            ->where('school_id', app(TenantContext::class)->id())
             ->where('student_id', $studentId)
             ->selectRaw('status, count(*) as total')
             ->groupBy('status')->pluck('total', 'status')->all();

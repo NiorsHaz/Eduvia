@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 
 class PromotionRuleSetLevel extends Model
 {
-    protected $guarded = [];
+    use BelongsToSchool;
+
+    protected $guarded = ['school_id'];
+
     public $timestamps = false;
 }

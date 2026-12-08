@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Charge;
+use App\Models\FeeCategory;
 use App\Models\Payment;
 use App\Models\PaymentAllocation;
 use App\Models\PaymentMethod;
@@ -267,7 +268,7 @@ class PaymentService
 
         $query = match ($strategy) {
             'by_category_priority' => $query->orderBy(
-                \App\Models\FeeCategory::select('allocation_priority')
+                FeeCategory::select('allocation_priority')
                     ->whereColumn('fee_categories.id', 'charges.fee_category_id')
             )->orderBy('due_date'),
             'manual' => $query->orderBy('due_date'),

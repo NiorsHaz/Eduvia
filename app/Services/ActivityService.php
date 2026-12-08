@@ -280,6 +280,7 @@ class ActivityService
                 $blockers[] = count($missing).' consentement(s) manquant(s).';
             }
         }
+
         return $blockers;
     }
 

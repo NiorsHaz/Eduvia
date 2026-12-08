@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -10,11 +11,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Classroom extends Model
 {
+    use BelongsToSchool;
     use SoftDeletes;
 
     protected $table = 'classes';
 
-    protected $guarded = [];
+    protected $guarded = ['school_id'];
 
     public function academicYear(): BelongsTo
     {

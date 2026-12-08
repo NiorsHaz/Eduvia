@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\CashClosing;
 use App\Models\Payment;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -13,6 +14,7 @@ class FinanceReportController extends Controller
     public function summary(Request $request)
     {
         $yearId = $request->integer('academic_year_id');
+        $tenantId = app(TenantContext::class)->id();
 
         $collectedToday = (int) Payment::where('status', 'verified')
             ->when($yearId, fn ($q) => $q->where('academic_year_id', $yearId))
@@ -24,6 +26,8 @@ class FinanceReportController extends Controller
 
         $byMethod = DB::table('payments as p')
             ->join('payment_methods as pm', 'pm.id', '=', 'p.payment_method_id')
+            ->where('p.school_id', $tenantId)
+            ->where('pm.school_id', $tenantId)
             ->where('p.status', 'verified')
             ->when($yearId, fn ($q) => $q->where('p.academic_year_id', $yearId))
             ->whereBetween('p.paid_at', [now()->startOfMonth(), now()->endOfMonth()])
@@ -31,14 +35,15 @@ class FinanceReportController extends Controller
             ->groupBy('pm.name')->get();
 
         $balances = DB::table('charges as c')
+            ->where('c.school_id', $tenantId)
             ->where('c.status', 'open')
             ->when($yearId, fn ($q) => $q->where('c.academic_year_id', $yearId))
             ->selectRaw('
                 SUM(c.amount) as gross,
                 SUM(c.amount
-                    + COALESCE((SELECT SUM(a.amount) FROM charge_adjustments a WHERE a.charge_id = c.id AND a.status = \'approved\'), 0)
+                    + COALESCE((SELECT SUM(a.amount) FROM charge_adjustments a WHERE a.charge_id = c.id AND a.status = \'approved\' AND a.school_id = c.school_id), 0)
                 ) as net_due,
-                SUM(COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa WHERE pa.charge_id = c.id), 0)) as paid
+                SUM(COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa WHERE pa.charge_id = c.id AND pa.school_id = c.school_id), 0)) as paid
             ')->first();
 
         $byLevel = DB::table('charges as c')
@@ -49,20 +54,23 @@ class FinanceReportController extends Controller
             })
             ->join('classes as cl', 'cl.id', '=', 'e.class_id')
             ->join('levels as l', 'l.id', '=', 'cl.level_id')
+            ->where('c.school_id', $tenantId)
+            ->where('e.school_id', $tenantId)
             ->where('c.status', 'open')
             ->when($yearId, fn ($q) => $q->where('c.academic_year_id', $yearId))
             ->selectRaw('l.name as level,
-                SUM(c.amount + COALESCE((SELECT SUM(a.amount) FROM charge_adjustments a WHERE a.charge_id = c.id AND a.status = \'approved\'), 0)) as expected,
-                SUM(COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa WHERE pa.charge_id = c.id), 0)) as collected')
+                SUM(c.amount + COALESCE((SELECT SUM(a.amount) FROM charge_adjustments a WHERE a.charge_id = c.id AND a.status = \'approved\' AND a.school_id = c.school_id), 0)) as expected,
+                SUM(COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa WHERE pa.charge_id = c.id AND pa.school_id = c.school_id), 0)) as collected')
             ->groupBy('l.name')->orderBy('l.name')->get();
 
         $overdue = DB::table('charges as c')
+            ->where('c.school_id', $tenantId)
             ->where('c.status', 'open')
             ->when($yearId, fn ($q) => $q->where('c.academic_year_id', $yearId))
             ->whereDate('c.due_date', '<', today())
             ->whereRaw('(c.amount
-                + COALESCE((SELECT SUM(a.amount) FROM charge_adjustments a WHERE a.charge_id = c.id AND a.status = \'approved\'), 0)
-                - COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa WHERE pa.charge_id = c.id), 0)) > 0')
+                + COALESCE((SELECT SUM(a.amount) FROM charge_adjustments a WHERE a.charge_id = c.id AND a.status = \'approved\' AND a.school_id = c.school_id), 0)
+                - COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa WHERE pa.charge_id = c.id AND pa.school_id = c.school_id), 0)) > 0')
             ->count();
 
         return [
@@ -84,8 +92,9 @@ class FinanceReportController extends Controller
             ]),
             'overdue_charges' => $overdue,
             'unallocated' => (int) DB::table('payments as p')
+                ->where('p.school_id', $tenantId)
                 ->where('p.status', 'verified')
-                ->whereRaw('p.amount > COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa WHERE pa.payment_id = p.id), 0)')
+                ->whereRaw('p.amount > COALESCE((SELECT SUM(pa.amount) FROM payment_allocations pa WHERE pa.payment_id = p.id AND pa.school_id = p.school_id), 0)')
                 ->sum('p.amount'),
         ];
     }

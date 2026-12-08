@@ -18,6 +18,7 @@ use App\Models\StudentGuardian;
 use App\Models\SubjectTermResult;
 use App\Models\TermResult;
 use App\Models\User;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -248,8 +249,12 @@ class PortalService
 
     public function receipts(Student $student): array
     {
+        $tenantId = app(TenantContext::class)->id();
+
         $paymentIds = DB::table('payment_allocations')
             ->join('charges', 'charges.id', '=', 'payment_allocations.charge_id')
+            ->where('payment_allocations.school_id', $tenantId)
+            ->where('charges.school_id', $tenantId)
             ->where('charges.student_id', $student->id)
             ->pluck('payment_allocations.payment_id')
             ->unique()

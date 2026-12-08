@@ -18,6 +18,7 @@ use App\Services\Notifications\MailNotificationDriver;
 use App\Services\Notifications\NotificationDriver;
 use App\Services\Notifications\PortalNotificationDriver;
 use App\Services\Notifications\SmsNotificationDriver;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -417,11 +418,13 @@ class NotificationService
                 ? [(int) $ref]
                 : throw ValidationException::withMessages(['audience_ref' => 'Élève introuvable.']),
             'class' => Classroom::query()->whereKey($ref)->exists()
-                ? DB::table('enrollments')->where('class_id', $ref)->whereNull('end_date')->pluck('student_id')->all()
+                ? DB::table('enrollments')->where('school_id', app(TenantContext::class)->id())->where('class_id', $ref)->whereNull('end_date')->pluck('student_id')->all()
                 : throw ValidationException::withMessages(['audience_ref' => 'Classe introuvable.']),
-            'level' => DB::table('classes')->where('level_id', $ref)->exists()
+            'level' => DB::table('classes')->where('school_id', app(TenantContext::class)->id())->where('level_id', $ref)->exists()
                 ? DB::table('enrollments')
                     ->join('classes', 'classes.id', '=', 'enrollments.class_id')
+                    ->where('enrollments.school_id', app(TenantContext::class)->id())
+                    ->where('classes.school_id', app(TenantContext::class)->id())
                     ->where('classes.level_id', $ref)
                     ->whereNull('enrollments.end_date')
                     ->pluck('enrollments.student_id')
@@ -464,6 +467,8 @@ class NotificationService
                         'charges.student_id',
                         DB::table('enrollments')
                             ->join('classes', 'classes.id', '=', 'enrollments.class_id')
+                            ->where('enrollments.school_id', app(TenantContext::class)->id())
+                            ->where('classes.school_id', app(TenantContext::class)->id())
                             ->where('classes.level_id', $levelId)
                             ->whereNull('enrollments.end_date')
                             ->select('enrollments.student_id')
@@ -565,12 +570,16 @@ class NotificationService
 
     private function outstanding(Charge $charge): int
     {
+        $tenantId = app(TenantContext::class)->id();
+
         $adjustments = (int) DB::table('charge_adjustments')
+            ->where('school_id', $tenantId)
             ->where('charge_id', $charge->id)
             ->where('status', 'approved')
             ->sum('amount');
 
         $paid = (int) DB::table('payment_allocations')
+            ->where('school_id', $tenantId)
             ->where('charge_id', $charge->id)
             ->sum('amount');
 

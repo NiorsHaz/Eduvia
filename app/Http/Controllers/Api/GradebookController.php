@@ -10,11 +10,11 @@ use App\Models\Enrollment;
 use App\Models\Grade;
 use App\Models\GradeHistory;
 use App\Models\GradeValidationEvent;
-use App\Models\Student;
 use App\Models\Term;
 use App\Services\GradeCalculator;
 use App\Services\PolicyService;
 use App\Services\SupportPlanService;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -228,6 +228,10 @@ class GradebookController extends Controller
                 $join->on('g.assessment_id', '=', 'a.id')->on('g.student_id', '=', 'e.student_id');
             })
             ->join('students as s', 's.id', '=', 'e.student_id')
+            ->where('a.school_id', app(TenantContext::class)->id())
+            ->where('cst.school_id', app(TenantContext::class)->id())
+            ->where('e.school_id', app(TenantContext::class)->id())
+            ->where('s.school_id', app(TenantContext::class)->id())
             ->whereNull('a.deleted_at')
             ->whereIn('a.status', ['open', 'submitted'])
             ->where(function ($q) {

@@ -2,15 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Assessment extends Model
 {
-    use \Illuminate\Database\Eloquent\SoftDeletes;
+    use BelongsToSchool;
+    use SoftDeletes;
 
-    protected $guarded = [];
+    protected $guarded = ['school_id'];
 
     protected $casts = [
         'assessment_date' => 'date',

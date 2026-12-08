@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class NumberSeries extends Model
 {
+    use BelongsToSchool;
+
     public $timestamps = false;
 
     protected $primaryKey = 'code';
@@ -15,7 +17,7 @@ class NumberSeries extends Model
 
     protected $keyType = 'string';
 
-    protected $guarded = [];
+    protected $guarded = ['school_id'];
 
     protected $casts = ['is_active' => 'boolean'];
 }

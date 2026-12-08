@@ -2,9 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 
 class AssignmentSubmission extends Model
 {
-    protected $guarded = [];
+    use BelongsToSchool;
+
+    protected $guarded = ['school_id'];
 }

@@ -2,13 +2,13 @@
 
 namespace Database\Seeders;
 
-use Database\Seeders\Concerns\GuardsDemoData;
 use App\Models\Complaint;
 use App\Models\ConferenceSlot;
 use App\Models\Guardian;
 use App\Models\Staff;
 use App\Models\Term;
 use App\Services\PortalService;
+use Database\Seeders\Concerns\GuardsDemoData;
 use Illuminate\Database\Seeder;
 
 class PortalSeeder extends Seeder

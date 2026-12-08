@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use Database\Seeders\Concerns\GuardsDemoData;
 use App\Models\Announcement;
 use App\Models\Classroom;
 use App\Models\Level;
@@ -10,6 +9,7 @@ use App\Models\Message;
 use App\Models\MessageTemplate;
 use App\Models\User;
 use App\Services\NotificationService;
+use Database\Seeders\Concerns\GuardsDemoData;
 use Illuminate\Database\Seeder;
 
 class CommunicationSeeder extends Seeder

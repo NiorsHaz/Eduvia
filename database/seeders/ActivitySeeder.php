@@ -2,11 +2,7 @@
 
 namespace Database\Seeders;
 
-use Database\Seeders\Concerns\GuardsDemoData;
 use App\Models\Activity;
-use App\Models\ActivityConsent;
-use App\Models\ActivityEvent;
-use App\Models\ActivityMember;
 use App\Models\Document;
 use App\Models\Guardian;
 use App\Models\Staff;
@@ -14,6 +10,7 @@ use App\Models\Student;
 use App\Models\Term;
 use App\Models\User;
 use App\Services\ActivityService;
+use Database\Seeders\Concerns\GuardsDemoData;
 use Illuminate\Database\Seeder;
 
 class ActivitySeeder extends Seeder

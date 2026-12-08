@@ -2,13 +2,12 @@
 
 namespace Database\Seeders;
 
-use Database\Seeders\Concerns\GuardsDemoData;
-use App\Models\DisciplineAction;
 use App\Models\DisciplineCategory;
 use App\Models\DisciplineIncident;
 use App\Models\Student;
 use App\Models\Term;
 use App\Models\User;
+use Database\Seeders\Concerns\GuardsDemoData;
 use Illuminate\Database\Seeder;
 
 class DisciplineSeeder extends Seeder

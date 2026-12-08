@@ -2,20 +2,22 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Policy extends Model
 {
-    protected $guarded = [];
+    use BelongsToSchool;
+
+    protected $guarded = ['school_id'];
 
     protected $attributes = [
         'category' => 'governance',
         'status' => 'draft',
         'current_version' => 0,
     ];
-
 
     protected $casts = [
         'approved_on' => 'date:Y-m-d',

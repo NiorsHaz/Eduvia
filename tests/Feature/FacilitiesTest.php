@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AcademicYear;
 use App\Models\Asset;
 use App\Models\Room;
+use App\Models\School;
 use App\Models\Staff;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -174,8 +175,10 @@ class FacilitiesTest extends TestCase
         ]);
 
         $room = $this->room('Salle 204', 30);
-        $levelId = DB::table('levels')->insertGetId(['code' => '6E', 'name' => 'Sixième', 'sort_order' => 1]);
+        $schoolId = School::query()->value('id');
+        $levelId = DB::table('levels')->insertGetId(['school_id' => $schoolId, 'code' => '6E', 'name' => 'Sixième', 'sort_order' => 1]);
         $classId = DB::table('classes')->insertGetId([
+            'school_id' => $schoolId,
             'academic_year_id' => $year->id,
             'level_id' => $levelId,
             'name' => 'A',
@@ -183,11 +186,12 @@ class FacilitiesTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        $subjectId = DB::table('subjects')->insertGetId(['code' => 'MATH', 'name' => 'Mathématiques']);
+        $subjectId = DB::table('subjects')->insertGetId(['school_id' => $schoolId, 'code' => 'MATH', 'name' => 'Mathématiques']);
         $staff = $this->staff();
 
         foreach ([['08:00:00', '10:00:00'], ['10:00:00', '11:00:00']] as [$start, $end]) {
             DB::table('timetable_entries')->insert([
+                'school_id' => School::query()->value('id'),
                 'academic_year_id' => $year->id,
                 'class_id' => $classId,
                 'subject_id' => $subjectId,

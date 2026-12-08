@@ -7,7 +7,6 @@ use App\Models\AnnualResult;
 use App\Models\Classroom;
 use App\Models\ClassSubjectTeacher;
 use App\Models\Enrollment;
-use App\Models\PromotionRule;
 use App\Models\ReportCard;
 use App\Models\Student;
 use App\Models\SubjectTermResult;

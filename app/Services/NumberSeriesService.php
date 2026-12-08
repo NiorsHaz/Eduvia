@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\NumberSeries;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -19,7 +20,10 @@ class NumberSeriesService
             throw new RuntimeException("Number series [{$series}] is missing or inactive.");
         }
 
+        $tenantId = app(TenantContext::class)->id();
+
         $counter = DB::table('number_series_counters')
+            ->where('school_id', $tenantId)
             ->where('series_code', $series)
             ->where('period_key', $periodKey)
             ->lockForUpdate()
@@ -27,6 +31,7 @@ class NumberSeriesService
 
         if (! $counter) {
             DB::table('number_series_counters')->insert([
+                'school_id' => $tenantId,
                 'series_code' => $series,
                 'period_key' => $periodKey,
                 'last_value' => 0,
@@ -34,11 +39,13 @@ class NumberSeriesService
         }
 
         DB::table('number_series_counters')
+            ->where('school_id', $tenantId)
             ->where('series_code', $series)
             ->where('period_key', $periodKey)
             ->increment('last_value', 1);
 
         $number = (int) DB::table('number_series_counters')
+            ->where('school_id', $tenantId)
             ->where('series_code', $series)
             ->where('period_key', $periodKey)
             ->value('last_value');

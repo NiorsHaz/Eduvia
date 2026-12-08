@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\ComplianceService;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -22,9 +23,13 @@ class ComplianceController extends Controller
      */
     public function consents(Request $request)
     {
+        $tenantId = app(TenantContext::class)->id();
+
         $items = DB::table('consents as c')
             ->join('students as s', 's.id', '=', 'c.student_id')
             ->leftJoin('guardians as g', 'g.id', '=', 'c.granted_by_guardian_id')
+            ->where('c.school_id', $tenantId)
+            ->where('s.school_id', $tenantId)
             ->when($request->filled('purpose'), fn ($q) => $q->where('c.purpose', $request->input('purpose')))
             ->orderByDesc('c.granted_at')
             ->orderByDesc('c.id')

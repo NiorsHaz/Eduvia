@@ -2,18 +2,21 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WorkOrder extends Model
 {
+    use BelongsToSchool;
+
     public const STATUSES = ['open', 'assigned', 'in_progress', 'done', 'verified'];
 
     public const CATEGORIES = ['repair', 'cleaning', 'safety', 'electrical', 'plumbing', 'furniture', 'other'];
 
     public const PRIORITIES = ['low', 'normal', 'urgent'];
 
-    protected $guarded = [];
+    protected $guarded = ['school_id'];
 
     protected $casts = [
         'opened_at' => 'datetime',

@@ -12,7 +12,6 @@ class StaffController extends Controller
 {
     public function __construct(private readonly SafetyService $safety) {}
 
-
     /**
      * Staff directory with the login account linked to each member, so that
      * head teachers can see who still has no account and create one.

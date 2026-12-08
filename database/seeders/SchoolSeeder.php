@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use Database\Seeders\Concerns\GuardsDemoData;
 use App\Models\AcademicYear;
 use App\Models\Assessment;
 use App\Models\AssessmentType;
@@ -10,12 +9,17 @@ use App\Models\AttendanceRecord;
 use App\Models\AttendanceSession;
 use App\Models\Building;
 use App\Models\Campus;
+use App\Models\Charge;
 use App\Models\Classroom;
 use App\Models\ClassSubjectTeacher;
+use App\Models\Department;
 use App\Models\Discount;
 use App\Models\Enrollment;
+use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use App\Models\FeeCategory;
 use App\Models\FeeStructure;
+use App\Models\Grade;
 use App\Models\GradingPolicy;
 use App\Models\GradingScale;
 use App\Models\Guardian;
@@ -23,14 +27,15 @@ use App\Models\InstallmentPlan;
 use App\Models\InstallmentPlanItem;
 use App\Models\Level;
 use App\Models\LevelSubject;
+use App\Models\PaymentMethod;
 use App\Models\PromotionRule;
 use App\Models\PromotionRuleSet;
 use App\Models\PromotionRuleSetLevel;
 use App\Models\Room;
 use App\Models\School;
-use App\Models\SchoolProfile;
 use App\Models\Staff;
 use App\Models\Student;
+use App\Models\StudentCategory;
 use App\Models\StudentDiscount;
 use App\Models\StudentGuardian;
 use App\Models\Subject;
@@ -42,14 +47,16 @@ use App\Services\FeeService;
 use App\Services\GradeCalculator;
 use App\Services\PaymentService;
 use App\Services\ReportCardService;
+use Database\Seeders\Concerns\GuardsDemoData;
+use Database\Seeders\Concerns\ResolvesTenantSchool;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 
 class SchoolSeeder extends Seeder
 {
     use GuardsDemoData;
+    use ResolvesTenantSchool;
 
     private Campus $campus;
 
@@ -67,21 +74,7 @@ class SchoolSeeder extends Seeder
 
         mt_srand(20261118);
 
-        SchoolProfile::create([
-            'legal_name' => config('school.name'),
-            'short_name' => config('school.name'),
-            'school_type' => 'private',
-            'education_levels' => 'Collège, Lycée',
-            'languages' => 'fr, en, mg',
-            'currency' => config('school.currency'),
-            'timezone' => config('school.timezone'),
-            'founded_on' => '1998-09-01',
-            'legal_identifier' => 'NIF 400-123-456',
-            'address' => config('school.address'),
-            'phone' => config('school.phone'),
-            'email' => config('school.email'),
-            'mission' => 'Former des élèves autonomes, bilingues et responsables.',
-        ]);
+        $this->tenantSchoolId();
 
         $this->campus = Campus::create([
             'name' => config('school.name'),
@@ -221,7 +214,7 @@ class SchoolSeeder extends Seeder
 
     private function seedStaff(): void
     {
-        $department = \App\Models\Department::create(['campus_id' => $this->campus->id, 'name' => 'Sciences']);
+        $department = Department::create(['campus_id' => $this->campus->id, 'name' => 'Sciences']);
 
         $rows = [
             ['Rakoto', 'Jean', 'Directeur', 'administrative', null],
@@ -359,7 +352,7 @@ class SchoolSeeder extends Seeder
         $sequence = 1;
         $phone = 3000000;
 
-        $categories = \App\Models\StudentCategory::pluck('id', 'code');
+        $categories = StudentCategory::pluck('id', 'code');
 
         foreach ($this->classes as $class) {
             for ($i = 0; $i < 18; $i++) {
@@ -501,7 +494,7 @@ class SchoolSeeder extends Seeder
                         $roll = mt_rand(1, 100);
                         $status = $roll <= 4 ? 'absent' : ($roll <= 6 ? 'excused' : ($roll <= 8 ? 'not_graded' : 'graded'));
 
-                        \App\Models\Grade::create([
+                        Grade::create([
                             'assessment_id' => $assessment->id,
                             'student_id' => $student->id,
                             'score' => $status === 'graded' ? mt_rand(60, 190) / 10 : null,
@@ -627,12 +620,12 @@ class SchoolSeeder extends Seeder
 
         // Verified cash payments with automatic allocation and receipts.
         $payments = app(PaymentService::class);
-        $cash = \App\Models\PaymentMethod::where('code', 'cash')->first();
-        $mobile = \App\Models\PaymentMethod::where('code', 'mvola')->first();
+        $cash = PaymentMethod::where('code', 'cash')->first();
+        $mobile = PaymentMethod::where('code', 'mvola')->first();
         $admin = User::find(1);
 
         foreach (Student::with('currentEnrollment')->limit(30)->get() as $index => $student) {
-            $charges = \App\Models\Charge::where('student_id', $student->id)
+            $charges = Charge::where('student_id', $student->id)
                 ->where('academic_year_id', $this->year->id)
                 ->where('status', 'open')->orderBy('due_date')->get();
 
@@ -666,12 +659,12 @@ class SchoolSeeder extends Seeder
     /** Expenditure, so the finance screen is not a tab of empty tables. */
     private function seedExpenses(): void
     {
-        if (\App\Models\Expense::query()->exists()) {
+        if (Expense::query()->exists()) {
             return;
         }
 
-        $categories = \App\Models\ExpenseCategory::pluck('id', 'code');
-        $methods = \App\Models\PaymentMethod::pluck('id', 'code');
+        $categories = ExpenseCategory::pluck('id', 'code');
+        $methods = PaymentMethod::pluck('id', 'code');
         $finance = User::where('email', 'finance@school.mg')->value('id');
         $admin = User::where('email', 'admin@school.mg')->value('id');
 
@@ -687,7 +680,7 @@ class SchoolSeeder extends Seeder
         ];
 
         foreach ($rows as [$category, $description, $supplier, $amount, $date, $status, $method]) {
-            \App\Models\Expense::create([
+            Expense::create([
                 'academic_year_id' => $this->year->id,
                 'category_id' => $categories[$category],
                 'supplier' => $supplier,

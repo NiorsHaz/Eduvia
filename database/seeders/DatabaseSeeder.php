@@ -2,12 +2,17 @@
 
 namespace Database\Seeders;
 
+use Database\Seeders\Concerns\ResolvesTenantSchool;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
+    use ResolvesTenantSchool;
+
     public function run(): void
     {
+        $this->tenantSchoolId();
+
         // One command, one complete demo database: `migrate:fresh --seed`.
         if (DemoSeeder::demoDataAllowed()) {
             $this->call(DemoSeeder::class);

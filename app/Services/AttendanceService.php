@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AbsenceJustification;
 use App\Models\AttendanceRecord;
 use App\Models\AttendanceRecordHistory;
 use App\Models\AttendanceSession;
@@ -75,7 +76,7 @@ class AttendanceService
         });
     }
 
-    public function approveJustification(\App\Models\AbsenceJustification $justification, int $reviewerId, string $decision, ?string $note = null): void
+    public function approveJustification(AbsenceJustification $justification, int $reviewerId, string $decision, ?string $note = null): void
     {
         DB::transaction(function () use ($justification, $reviewerId, $decision, $note) {
             $justification->update([

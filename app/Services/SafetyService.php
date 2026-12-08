@@ -9,6 +9,8 @@ use App\Models\SafeguardingCheck;
 use App\Models\SafetyIncident;
 use App\Models\User;
 use App\Models\Visitor;
+use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\TenantNotResolved;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -176,6 +178,7 @@ class SafetyService
         }
 
         return DB::table('calendar_periods')->insertGetId([
+            'school_id' => app(TenantContext::class)->id() ?? throw new TenantNotResolved('No tenant context.'),
             'academic_year_id' => $yearId,
             'type' => 'drill',
             'title' => 'Exercice de sécurité — '.(self::DRILL_LABELS[$type] ?? $type),

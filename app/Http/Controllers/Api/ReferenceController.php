@@ -3,7 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\School;
 use App\Support\ReferenceRegistry;
+use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\TenantTables;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -55,6 +59,12 @@ class ReferenceController extends Controller
 
         $data = $this->validated($config, $request);
 
+        // Tenant scoping: every tenant table row carries a NOT NULL school_id.
+        if (in_array($config['table'], TenantTables::all(), true) && ! isset($data['school_id'])) {
+            $data['school_id'] = app(TenantContext::class)->id()
+                ?? School::query()->value('id');
+        }
+
         $id = DB::table($config['table'])->insertGetId($data);
         $row = DB::table($config['table'])->where($config['id'] ?? 'id', $id)->first();
 
@@ -89,7 +99,7 @@ class ReferenceController extends Controller
 
         try {
             DB::table($config['table'])->where($key, $id)->delete();
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             throw ValidationException::withMessages([
                 'id' => 'This record is referenced by other data and cannot be deleted.',
             ]);

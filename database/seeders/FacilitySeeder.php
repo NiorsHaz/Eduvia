@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use Database\Seeders\Concerns\GuardsDemoData;
 use App\Models\Asset;
 use App\Models\MaintenanceTask;
 use App\Models\Room;
@@ -10,6 +9,7 @@ use App\Models\Staff;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\FacilityService;
+use Database\Seeders\Concerns\GuardsDemoData;
 use Illuminate\Database\Seeder;
 
 class FacilitySeeder extends Seeder

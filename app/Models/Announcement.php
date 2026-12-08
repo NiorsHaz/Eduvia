@@ -2,14 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Announcement extends Model
 {
+    use BelongsToSchool;
+
     public const AUDIENCES = ['role', 'class', 'level', 'student'];
 
-    protected $guarded = [];
+    protected $guarded = ['school_id'];
 
     protected $casts = [
         'publish_at' => 'datetime',

@@ -9,6 +9,7 @@ use App\Models\Student;
 use App\Models\Term;
 use App\Models\TermResult;
 use App\Models\User;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -120,9 +121,12 @@ class EquityReportService
     private function facts($population, ?int $termId): array
     {
         $ids = $population->pluck('id')->all();
+        $tenantId = app(TenantContext::class)->id();
 
         $attendance = DB::table('attendance_records as r')
             ->join('attendance_sessions as s', 's.id', '=', 'r.session_id')
+            ->where('r.school_id', $tenantId)
+            ->where('s.school_id', $tenantId)
             ->whereIn('r.student_id', $ids)
             ->when($termId, fn ($query) => $query->where('s.term_id', $termId))
             ->groupBy('r.student_id')
@@ -140,6 +144,7 @@ class EquityReportService
             ->keyBy('student_id');
 
         $incidents = DB::table('discipline_incidents')
+            ->where('school_id', $tenantId)
             ->whereIn('student_id', $ids)
             ->when($termId, fn ($query) => $query->where('term_id', $termId))
             ->groupBy('student_id')
@@ -148,6 +153,8 @@ class EquityReportService
 
         $exclusions = DB::table('discipline_actions as a')
             ->join('discipline_incidents as i', 'i.id', '=', 'a.discipline_incident_id')
+            ->where('a.school_id', $tenantId)
+            ->where('i.school_id', $tenantId)
             ->whereIn('i.student_id', $ids)
             ->where('a.type', 'expulsion')
             ->when($termId, fn ($query) => $query->where('i.term_id', $termId))
@@ -158,6 +165,7 @@ class EquityReportService
         $yearId = AcademicYear::query()->where('is_current', true)->value('id');
 
         $waivers = DB::table('student_discounts')
+            ->where('school_id', $tenantId)
             ->whereIn('student_id', $ids)
             ->where('status', 'approved')
             ->when($yearId, fn ($query) => $query->where('academic_year_id', $yearId))

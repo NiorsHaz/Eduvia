@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Charge;
 use App\Models\Payment;
 use App\Models\PaymentReversal;
 use App\Models\Receipt;

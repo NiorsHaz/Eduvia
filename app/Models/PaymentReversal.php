@@ -2,14 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PaymentReversal extends Model
 {
+    use BelongsToSchool;
+
     public $timestamps = false;
 
-    protected $guarded = [];
+    protected $guarded = ['school_id'];
 
     protected $casts = [
         'amount' => 'integer',

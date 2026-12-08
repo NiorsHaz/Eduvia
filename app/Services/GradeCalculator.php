@@ -2,12 +2,10 @@
 
 namespace App\Services;
 
-use App\Models\AcademicYear;
 use App\Models\AnnualResult;
 use App\Models\Assessment;
 use App\Models\Classroom;
 use App\Models\ClassSubjectTeacher;
-use App\Models\Enrollment;
 use App\Models\Grade;
 use App\Models\GradingPolicy;
 use App\Models\GradingPolicySubjectRule;
@@ -19,6 +17,7 @@ use App\Models\Student;
 use App\Models\SubjectTermResult;
 use App\Models\Term;
 use App\Models\TermResult;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -513,8 +512,12 @@ class GradeCalculator
      */
     private function attendanceCounts(int $classId, ?Term $term, ?int $studentId = null): Collection
     {
+        $tenantId = app(TenantContext::class)->id();
+
         $query = DB::table('attendance_records as r')
             ->join('attendance_sessions as s', 's.id', '=', 'r.session_id')
+            ->where('r.school_id', $tenantId)
+            ->where('s.school_id', $tenantId)
             ->where('s.class_id', $classId)
             ->when($term, fn ($q) => $q->whereBetween('s.session_date', [$term->start_date, $term->end_date]))
             ->when($studentId, fn ($q) => $q->where('r.student_id', $studentId))

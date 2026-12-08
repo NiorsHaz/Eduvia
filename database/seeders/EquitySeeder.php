@@ -2,11 +2,11 @@
 
 namespace Database\Seeders;
 
-use Database\Seeders\Concerns\GuardsDemoData;
 use App\Models\EquityFlag;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\EquityReportService;
+use Database\Seeders\Concerns\GuardsDemoData;
 use Illuminate\Database\Seeder;
 
 class EquitySeeder extends Seeder

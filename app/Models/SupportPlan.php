@@ -2,13 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SupportPlan extends Model
 {
-    protected $guarded = [];
+    use BelongsToSchool;
+
+    protected $guarded = ['school_id'];
 
     protected $attributes = [
         'type' => 'iep',
@@ -21,6 +24,7 @@ class SupportPlan extends Model
     ];
 
     public const TYPES = ['iep', 'counselling', 'gifted', 'language', 'temporary'];
+
     public const STATUSES = ['draft', 'active', 'under_review', 'closed'];
 
     public function student(): BelongsTo

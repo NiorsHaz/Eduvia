@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Policy;
 use App\Models\PolicyVersion;
 use App\Models\User;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 
 class ComplianceService
@@ -51,8 +52,14 @@ class ComplianceService
         $today = today()->toDateString();
         $horizon = today()->addDays($daysAhead)->toDateString();
 
+        $tenantId = app(TenantContext::class)->id();
+
         $items = DB::table('compliance_items as i')
             ->leftJoin('staff as s', 's.id', '=', 'i.owner_staff_id')
+            ->where('i.school_id', $tenantId)
+            ->where(function ($q) use ($tenantId) {
+                $q->whereNull('s.id')->orWhere('s.school_id', $tenantId);
+            })
             ->orderBy('i.due_on')
             ->orderBy('i.id')
             ->get(['i.id', 'i.title', 'i.authority', 'i.due_on', 'i.recurrence', 'i.owner_staff_id', 'i.status', 'i.completed_on', 'i.notes', 's.first_name as owner_first_name', 's.last_name as owner_last_name'])
@@ -80,6 +87,7 @@ class ComplianceService
             'overdue' => $items->where('overdue', true)->count(),
             'due_soon' => $items->where('due_soon', true)->count(),
             'insurance_expiring' => DB::table('insurance_policies')
+                ->where('school_id', app(TenantContext::class)->id())
                 ->where('is_active', true)
                 ->whereDate('expires_on', '<=', $horizon)
                 ->count(),

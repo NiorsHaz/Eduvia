@@ -2,31 +2,35 @@
 
 namespace Database\Seeders;
 
+use App\Models\Campus;
 use Database\Seeders\Concerns\GuardsDemoData;
-use App\Models\SchoolProfile;
+use Database\Seeders\Concerns\ResolvesTenantSchool;
 use Illuminate\Database\Seeder;
 
 /**
  * The whole demo in one run: reference data, the school itself, and one seeder
  * per feature area. Meant for a fresh database (`migrate:fresh --seed`);
  * SchoolSeeder inserts its rows rather than upserting them, so it is skipped
- * when a school profile is already present. Every feature seeder below guards
- * on its own table and can therefore run again safely.
+ * when the demo campus already exists. Every feature seeder below guards on
+ * its own table and can therefore run again safely.
  */
 class DemoSeeder extends Seeder
 {
     use GuardsDemoData;
+    use ResolvesTenantSchool;
 
     public function run(): void
     {
         $this->guardDemoData();
+
+        $this->tenantSchoolId();
 
         $this->call([
             PermissionSeeder::class,
             ReferenceSeeder::class,
         ]);
 
-        if (! SchoolProfile::query()->exists()) {
+        if (! Campus::query()->exists()) {
             // Also seeds governance and compliance.
             $this->call(SchoolSeeder::class);
         }

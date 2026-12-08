@@ -7,7 +7,6 @@ use App\Models\Classroom;
 use App\Models\ClassSubjectTeacher;
 use App\Models\Enrollment;
 use App\Models\LevelSubject;
-use App\Models\Subject;
 use App\Models\TimetableEntry;
 use Illuminate\Http\Request;
 

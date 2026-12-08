@@ -2,8 +2,6 @@
 
 namespace Database\Seeders;
 
-use Database\Seeders\Concerns\GuardsDemoData;
-use App\Models\Drill;
 use App\Models\EmergencyPlan;
 use App\Models\SafeguardingCheck;
 use App\Models\SafetyIncident;
@@ -11,6 +9,7 @@ use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visitor;
 use App\Services\SafetyService;
+use Database\Seeders\Concerns\GuardsDemoData;
 use Illuminate\Database\Seeder;
 
 class SafetySeeder extends Seeder

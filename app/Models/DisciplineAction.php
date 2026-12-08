@@ -2,18 +2,21 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class DisciplineAction extends Model
 {
+    use BelongsToSchool;
+
     public const TYPES = ['conversation', 'parent_contact', 'detention', 'restorative', 'suspension', 'expulsion'];
 
     /** Consequences that cannot be decided before the family was heard. */
     public const DUE_PROCESS_TYPES = ['suspension', 'expulsion'];
 
-    protected $guarded = [];
+    protected $guarded = ['school_id'];
 
     protected $casts = [
         'starts_on' => 'date',

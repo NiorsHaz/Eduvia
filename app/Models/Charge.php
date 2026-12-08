@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,9 +11,11 @@ use Illuminate\Support\Facades\DB;
 
 class Charge extends Model
 {
+    use BelongsToSchool;
+
     public $timestamps = false;
 
-    protected $guarded = [];
+    protected $guarded = ['school_id'];
 
     protected $casts = [
         'amount' => 'integer',
@@ -93,6 +97,7 @@ class Charge extends Model
     public static function nextSequence(int $studentId, int $feeStructureId): int
     {
         return (int) DB::table('charges')
+            ->where('school_id', app(TenantContext::class)->id())
             ->where('student_id', $studentId)
             ->where('fee_structure_id', $feeStructureId)
             ->max('installment_sequence') + 1;

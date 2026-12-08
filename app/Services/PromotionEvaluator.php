@@ -7,6 +7,7 @@ use App\Models\Classroom;
 use App\Models\GradingPolicy;
 use App\Models\PromotionRule;
 use App\Models\PromotionRuleSet;
+use App\Models\PromotionRuleSetLevel;
 use App\Models\RuleMetric;
 use App\Models\Student;
 use Illuminate\Support\Collection;
@@ -25,7 +26,7 @@ class PromotionEvaluator
         $sets = PromotionRuleSet::where('policy_id', $policy->id)->get();
 
         return $sets->first(function (PromotionRuleSet $set) use ($levelId) {
-            $levels = \App\Models\PromotionRuleSetLevel::where('rule_set_id', $set->id)->pluck('level_id');
+            $levels = PromotionRuleSetLevel::where('rule_set_id', $set->id)->pluck('level_id');
 
             return $levels->contains($levelId) || $levels->contains(null);
         }) ?? $sets->first();

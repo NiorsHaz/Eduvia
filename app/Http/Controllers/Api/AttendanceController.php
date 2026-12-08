@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\AbsenceJustification;
 use App\Models\AttendanceRecord;
+use App\Models\AttendanceRecordHistory;
 use App\Models\AttendanceSession;
 use App\Models\Classroom;
 use App\Models\Enrollment;
@@ -105,7 +106,7 @@ class AttendanceController extends Controller
         $old = $record->status;
         $record->update($data);
 
-        \App\Models\AttendanceRecordHistory::create([
+        AttendanceRecordHistory::create([
             'record_id' => $record->id,
             'old_status' => $old,
             'new_status' => $data['status'],

@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class EquityFlag extends Model
 {
+    use BelongsToSchool;
+
     public const TYPES = [
         'support_needs' => 'Besoins éducatifs particuliers',
         'disability' => 'Handicap',
@@ -14,7 +17,7 @@ class EquityFlag extends Model
         'financial_hardship' => 'Difficultés financières',
     ];
 
-    protected $guarded = [];
+    protected $guarded = ['school_id'];
 
     protected $casts = [
         'confidential' => 'boolean',
