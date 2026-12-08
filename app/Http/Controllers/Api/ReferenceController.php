@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\School;
 use App\Support\ReferenceRegistry;
 use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\TenantNotResolved;
 use App\Support\Tenancy\TenantTables;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -66,8 +67,13 @@ class ReferenceController extends Controller
 
         // Tenant scoping: every tenant table row carries a NOT NULL school_id.
         if (in_array($config['table'], TenantTables::all(), true) && ! isset($data['school_id'])) {
-            $data['school_id'] = app(TenantContext::class)->id()
-                ?? School::query()->value('id');
+            $id = app(TenantContext::class)->id();
+
+            if ($id === null) {
+                throw new TenantNotResolved('No tenant context is resolved when creating a tenant-scoped reference record.');
+            }
+
+            $data['school_id'] = $id;
         }
 
         $id = DB::table($config['table'])->insertGetId($data);
