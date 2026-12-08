@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\LoginHistory;
 use App\Models\School;
+use App\Models\SchoolModule;
 use App\Models\SchoolProfile;
 use App\Models\User;
 use App\Support\Tenancy\TenantContext;
@@ -134,6 +135,7 @@ class AuthController extends Controller
                 'name' => $school->name,
                 'slug' => $school->slug,
             ])->values(),
+            'modules' => SchoolModule::query()->where('enabled', true)->pluck('module')->values(),
             // The signed-in shell needs the school name; this saves a second request.
             'school' => SchoolProfile::identity(),
         ];

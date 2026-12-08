@@ -68,11 +68,11 @@ Route::prefix('v1')->group(function () {
         Route::delete('reference/{resource}/{id}', [ReferenceController::class, 'destroy']);
 
         // ---- Students ---------------------------------------------------
-        Route::middleware('permission:students.view')->group(function () {
+        Route::middleware(['permission:students.view', 'module:people'])->group(function () {
             Route::get('students', [StudentController::class, 'index']);
             Route::get('students/{student}', [StudentController::class, 'show']);
         });
-        Route::middleware('permission:students.manage')->group(function () {
+        Route::middleware(['permission:students.manage', 'module:people'])->group(function () {
             Route::post('students', [StudentController::class, 'store']);
             Route::put('students/{student}', [StudentController::class, 'update']);
             Route::delete('students/{student}', [StudentController::class, 'destroy']);
@@ -82,11 +82,11 @@ Route::prefix('v1')->group(function () {
         Route::post('students/{student}/health', [StudentController::class, 'health'])->middleware('permission:students.medical');
 
         // ---- Guardians ---------------------------------------------------
-        Route::middleware('permission:guardians.view')->group(function () {
+        Route::middleware(['permission:guardians.view', 'module:people'])->group(function () {
             Route::get('guardians', [GuardianController::class, 'index']);
             Route::get('guardians/{guardian}', [GuardianController::class, 'show']);
         });
-        Route::middleware('permission:guardians.manage')->group(function () {
+        Route::middleware(['permission:guardians.manage', 'module:people'])->group(function () {
             Route::post('guardians', [GuardianController::class, 'store']);
             Route::put('guardians/{guardian}', [GuardianController::class, 'update']);
             Route::delete('guardians/{guardian}', [GuardianController::class, 'destroy']);
@@ -110,11 +110,11 @@ Route::prefix('v1')->group(function () {
         Route::get('staff', [StaffController::class, 'index'])->middleware('permission:staff.view');
 
         // ---- Timetable ---------------------------------------------------
-        Route::middleware('permission:timetable.view')->group(function () {
+        Route::middleware(['permission:timetable.view', 'module:academics'])->group(function () {
             Route::get('timetable', [TimetableController::class, 'index']);
             Route::get('timetable/{entry}/exceptions', [TimetableController::class, 'exceptions']);
         });
-        Route::middleware('permission:timetable.manage')->group(function () {
+        Route::middleware(['permission:timetable.manage', 'module:academics'])->group(function () {
             Route::post('timetable', [TimetableController::class, 'store']);
             Route::put('timetable/{entry}', [TimetableController::class, 'update']);
             Route::delete('timetable/{entry}', [TimetableController::class, 'destroy']);
@@ -122,13 +122,13 @@ Route::prefix('v1')->group(function () {
         });
 
         // ---- Attendance --------------------------------------------------
-        Route::middleware('permission:attendance.view')->group(function () {
+        Route::middleware(['permission:attendance.view', 'module:attendance'])->group(function () {
             Route::get('attendance', [AttendanceController::class, 'index']);
             Route::get('attendance/roster', [AttendanceController::class, 'roster']);
             Route::get('attendance/{session}', [AttendanceController::class, 'show']);
             Route::get('attendance-justifications', [AttendanceController::class, 'justifications']);
         });
-        Route::middleware('permission:attendance.manage')->group(function () {
+        Route::middleware(['permission:attendance.manage', 'module:attendance'])->group(function () {
             Route::post('attendance', [AttendanceController::class, 'store']);
             Route::put('attendance-records/{record}', [AttendanceController::class, 'updateRecord']);
             Route::post('attendance-justifications', [AttendanceController::class, 'storeJustification']);
@@ -172,7 +172,7 @@ Route::prefix('v1')->group(function () {
         });
 
         // ---- Settings and configurable rules -----------------------------
-        Route::middleware('permission:settings.view')->group(function () {
+        Route::middleware(['permission:settings.view', 'module:settings'])->group(function () {
             Route::get('school-profile', [SchoolProfileController::class, 'show']);
             Route::get('settings', [SettingsController::class, 'registry']);
             Route::get('settings/modules', [ModuleController::class, 'index'])->middleware('permission:settings.view');
@@ -183,7 +183,7 @@ Route::prefix('v1')->group(function () {
             Route::get('grading-policies/{policy}/promotion-rules', [SettingsController::class, 'promotionRules']);
             Route::get('rule-metrics', [SettingsController::class, 'metrics']);
         });
-        Route::middleware('permission:settings.manage')->group(function () {
+        Route::middleware(['permission:settings.manage', 'module:settings'])->group(function () {
             Route::put('school-profile', [SchoolProfileController::class, 'update']);
             Route::put('settings', [SettingsController::class, 'updateSetting']);
             Route::post('grading-policies', [SettingsController::class, 'storePolicy']);
@@ -254,7 +254,7 @@ Route::prefix('v1')->group(function () {
         });
         // The safeguarding file is its own confidential gate: an incident's
         // description and the check register never reach a plain safety.view holder.
-        Route::middleware('permission:safety.safeguarding')->group(function () {
+        Route::middleware(['permission:safety.safeguarding', 'module:safety'])->group(function () {
             Route::get('safety/checks', [SafetyController::class, 'checks']);
             Route::post('safety/checks', [SafetyController::class, 'storeCheck']);
         });
@@ -309,12 +309,12 @@ Route::prefix('v1')->group(function () {
             Route::post('comms/messages/{message}/retry', [CommunicationController::class, 'retry']);
         });
         Route::post('comms/announcements', [CommunicationController::class, 'storeAnnouncement'])
-            ->middleware('permission:announcements.manage');
+            ->middleware(['permission:announcements.manage', 'module:comms']);
 
         // ---- Family portal -------------------------------------------------
         // portal.view is only the door: each child's link flags are checked again
         // inside the service, so an id in the URL grants nothing on its own.
-        Route::prefix('portal')->middleware('permission:portal.view')->group(function () {
+        Route::prefix('portal')->middleware(['permission:portal.view', 'module:portal'])->group(function () {
             Route::get('me', [PortalController::class, 'me']);
             Route::get('children', [PortalController::class, 'children']);
             Route::get('children/{student}/attendance', [PortalController::class, 'attendance']);
@@ -330,13 +330,13 @@ Route::prefix('v1')->group(function () {
             Route::post('complaints', [PortalController::class, 'storeComplaint']);
         });
 
-        Route::middleware('permission:conferences.manage')->group(function () {
+        Route::middleware(['permission:conferences.manage', 'module:comms'])->group(function () {
             Route::get('conferences/slots', [ConferenceController::class, 'slots']);
             Route::post('conferences/slots', [ConferenceController::class, 'storeSlot']);
             Route::get('conferences/bookings', [ConferenceController::class, 'bookings']);
         });
 
-        Route::middleware('permission:complaints.manage')->group(function () {
+        Route::middleware(['permission:complaints.manage', 'module:comms'])->group(function () {
             Route::get('complaints', [ConferenceController::class, 'complaints']);
             Route::post('complaints/{complaint}/respond', [ConferenceController::class, 'respond']);
             Route::post('complaints/{complaint}/escalate', [ConferenceController::class, 'escalate']);
@@ -386,13 +386,13 @@ Route::prefix('v1')->group(function () {
             Route::post('discipline/categories', [DisciplineController::class, 'storeCategory']);
             Route::put('discipline/categories/{category}', [DisciplineController::class, 'updateCategory']);
         });
-        Route::middleware('permission:discipline.appeal')->group(function () {
+        Route::middleware(['permission:discipline.appeal', 'module:discipline'])->group(function () {
             Route::post('discipline/actions/{action}/appeals', [DisciplineController::class, 'storeAppeal']);
             Route::post('discipline/appeals/{appeal}/close', [DisciplineController::class, 'closeAppeal']);
         });
 
         // Health records keep their existing medical gate.
-        Route::middleware('permission:students.medical')->group(function () {
+        Route::middleware(['permission:students.medical', 'module:people'])->group(function () {
             Route::get('support/immunizations', [SupportController::class, 'immunizations']);
             Route::post('support/immunizations', [SupportController::class, 'storeImmunization']);
             Route::get('support/medications', [SupportController::class, 'medications']);
@@ -435,7 +435,7 @@ Route::prefix('v1')->group(function () {
         Route::post('expenses/{expense}/decide', [ExpenseController::class, 'decide'])->middleware('permission:finance.approve');
 
         // ---- Users and audit ---------------------------------------------
-        Route::middleware('permission:users.manage')->group(function () {
+        Route::middleware(['permission:users.manage', 'module:admin'])->group(function () {
             Route::get('users', [UserController::class, 'index']);
             Route::post('users', [UserController::class, 'store']);
             Route::put('users/{user}', [UserController::class, 'update']);
@@ -444,7 +444,7 @@ Route::prefix('v1')->group(function () {
             Route::post('users/{user}/grant-role', [UserController::class, 'grantTemporaryRole']);
             Route::get('users/{user}/login-history', [UserController::class, 'loginHistory']);
         });
-        Route::get('audit', [AuditController::class, 'index'])->middleware('permission:audit.view');
-        Route::get('audit/logs', [AuditController::class, 'logs'])->middleware('permission:audit.view');
+        Route::get('audit', [AuditController::class, 'index'])->middleware(['permission:audit.view', 'module:admin']);
+        Route::get('audit/logs', [AuditController::class, 'logs'])->middleware(['permission:audit.view', 'module:admin']);
     });
 });

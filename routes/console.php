@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\NotificationService;
 use App\Services\PermissionSync;
 use App\Support\Tenancy\TenantContext;
+use Database\Seeders\ReferenceSeeder;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
@@ -99,6 +100,8 @@ Artisan::command('school:provision {name} {slug} {email} {--password=}', functio
     ]);
 
     SchoolProfile::currentOrCreate();
+
+    (new ReferenceSeeder)->run();
 
     foreach (array_keys(config('modules.modules', [])) as $module) {
         SchoolModule::create([
