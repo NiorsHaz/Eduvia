@@ -6,6 +6,7 @@ use App\Jobs\SendMessageJob;
 use App\Models\Message;
 use App\Models\School;
 use App\Services\NotificationService;
+use App\Support\Tenancy\RestoreTenantContext;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -14,7 +15,7 @@ class SendMessageJobTenantPropagationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_handle_restores_tenant_context_without_middleware(): void
+    public function test_handle_restores_tenant_context_via_middleware(): void
     {
         $school = School::first();
         $this->assertNotNull($school);
@@ -33,7 +34,11 @@ class SendMessageJobTenantPropagationTest extends TestCase
         app(TenantContext::class)->clear();
 
         $job = new SendMessageJob($message->id);
-        $job->handle(app(NotificationService::class));
+        $middleware = new RestoreTenantContext;
+
+        $middleware->handle($job, function ($job) {
+            $job->handle(app(NotificationService::class));
+        });
 
         $this->assertSame('sent', $message->fresh()->status);
     }
