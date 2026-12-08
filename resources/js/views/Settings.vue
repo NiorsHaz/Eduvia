@@ -117,11 +117,13 @@ async function loadModuleFlags() {
 }
 
 async function toggleModule(module, enabled) {
+    const previous = module.enabled;
+    module.enabled = enabled;
     try {
         await api.put(`/settings/modules/${module.module}`, { enabled });
-        module.enabled = enabled;
         toast.add({ severity: 'success', summary: enabled ? 'Module activé' : 'Module désactivé', life: 1800 });
     } catch (e) {
+        module.enabled = previous;
         toast.add({ severity: 'error', summary: 'Erreur', detail: firstError(e), life: 5000 });
     }
 }
@@ -342,7 +344,7 @@ onMounted(async () => {
                                     <div class="hint">{{ module.module }}</div>
                                 </div>
                                 <div class="setting-input">
-                                    <ToggleSwitch v-model="module.enabled" :disabled="!writable" @change="toggleModule(module, module.enabled)" />
+                                    <ToggleSwitch v-model="module.enabled" :disabled="!writable" @change="toggleModule(module, $event.value)" />
                                 </div>
                             </div>
                         </div>

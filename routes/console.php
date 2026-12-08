@@ -3,7 +3,6 @@
 use App\Models\Campus;
 use App\Models\School;
 use App\Models\SchoolMembership;
-use App\Models\SchoolModule;
 use App\Models\SchoolProfile;
 use App\Models\User;
 use App\Services\NotificationService;
@@ -12,6 +11,7 @@ use App\Support\Tenancy\TenantContext;
 use Database\Seeders\ReferenceSeeder;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schedule;
 use Spatie\Permission\Models\Role;
@@ -104,11 +104,13 @@ Artisan::command('school:provision {name} {slug} {email} {--password=}', functio
     (new ReferenceSeeder)->run();
 
     foreach (array_keys(config('modules.modules', [])) as $module) {
-        SchoolModule::create([
+        DB::table('school_modules')->insertOrIgnore([
             'school_id' => $school->id,
             'module' => $module,
             'enabled' => true,
             'enabled_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
     }
 
@@ -143,18 +145,19 @@ Artisan::command('school:modules:backfill', function () {
     $count = 0;
 
     foreach (School::query()->get() as $school) {
-        app(TenantContext::class)->set($school);
-
         foreach ($modules as $module) {
-            SchoolModule::firstOrCreate(
-                ['school_id' => $school->id, 'module' => $module],
-                ['enabled' => true, 'enabled_at' => now()]
-            );
-            $count++;
+            $inserted = DB::table('school_modules')->insertOrIgnore([
+                'school_id' => $school->id,
+                'module' => $module,
+                'enabled' => true,
+                'enabled_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $count += $inserted;
         }
     }
-
-    app(TenantContext::class)->clear();
 
     $this->info("Backfilled {$count} module rows.");
 
