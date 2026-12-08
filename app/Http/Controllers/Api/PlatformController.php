@@ -42,6 +42,10 @@ class PlatformController extends Controller
 
     public function toggleModule(Request $request, int $school, string $module)
     {
+        if (! array_key_exists($module, (array) config('modules.modules', []))) {
+            abort(404, 'Unknown module.');
+        }
+
         $data = $request->validate(['enabled' => 'required|boolean']);
 
         $row = SchoolModule::withoutGlobalScopes()->firstOrNew([
