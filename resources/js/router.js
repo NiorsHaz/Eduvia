@@ -57,6 +57,18 @@ const routes = [
     { path: '/:pathMatch(.*)*', redirect: '/' },
 ];
 
+const ROUTE_MODULE = {
+    portal: 'portal',
+    students: 'people', student: 'people', guardians: 'people', staff: 'people',
+    attendance: 'attendance', timetable: 'academics',
+    services: 'support', discipline: 'discipline', safety: 'safety', activities: 'activities',
+    gradebook: 'academics', results: 'academics', reportcards: 'academics',
+    finance: 'finance', structure: 'academics', governance: 'compliance', strategy: 'strategy',
+    equity: 'equity', compliance: 'compliance', facilities: 'facilities',
+    communications: 'comms', conferences: 'comms',
+    settings: 'settings', users: 'admin', audit: 'admin',
+};
+
 const router = createRouter({
     history: createWebHistory(),
     routes,
@@ -73,6 +85,11 @@ router.beforeEach(async (to) => {
     if (to.meta.permission && !can(to.meta.permission)) {
         // Families hold portal.view and nothing else: sending them to the dashboard
         // would bounce straight back here and loop.
+        return can('portal.view') ? { name: 'portal' } : { name: 'dashboard' };
+    }
+
+    const moduleKey = to.meta.module || ROUTE_MODULE[to.name];
+    if (moduleKey && !(auth.user?.modules || []).includes(moduleKey)) {
         return can('portal.view') ? { name: 'portal' } : { name: 'dashboard' };
     }
 

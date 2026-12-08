@@ -30,8 +30,30 @@ class School extends Model
 
     protected $casts = [
         'settings' => 'array',
+        'enabled_modules' => 'array',
         'trial_ends_at' => 'datetime',
     ];
+
+    public function hasModule(string $module): bool
+    {
+        $modules = $this->enabled_modules;
+
+        if ($modules === null) {
+            return true;
+        }
+
+        return in_array($module, $modules, true);
+    }
+
+    /** @return list<string> */
+    public function moduleList(): array
+    {
+        if ($this->enabled_modules === null) {
+            return array_keys(config('modules.modules', []));
+        }
+
+        return array_values($this->enabled_modules);
+    }
 
     public function group(): BelongsTo
     {

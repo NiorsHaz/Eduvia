@@ -11,7 +11,6 @@ use App\Support\Tenancy\TenantContext;
 use Database\Seeders\ReferenceSeeder;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schedule;
 use Spatie\Permission\Models\Role;
@@ -103,17 +102,6 @@ Artisan::command('school:provision {name} {slug} {email} {--password=}', functio
 
     (new ReferenceSeeder)->run();
 
-    foreach (array_keys(config('modules.modules', [])) as $module) {
-        DB::table('school_modules')->insertOrIgnore([
-            'school_id' => $school->id,
-            'module' => $module,
-            'enabled' => true,
-            'enabled_at' => now(),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-    }
-
     $user = User::create([
         'name' => 'Administrateur',
         'email' => $email,
@@ -140,29 +128,24 @@ Artisan::command('school:provision {name} {slug} {email} {--password=}', functio
     return 0;
 })->purpose('Provision a new school with a campus and an admin account');
 
-Artisan::command('school:modules:backfill', function () {
-    $modules = array_keys(config('modules.modules', []));
-    $count = 0;
+Artisan::command('platform:admin:create {email} {--password=}', function () {
+    $email = (string) $this->argument('email');
+    $password = (string) ($this->option('password') ?: $this->secret('Password'));
 
-    foreach (School::query()->get() as $school) {
-        foreach ($modules as $module) {
-            $inserted = DB::table('school_modules')->insertOrIgnore([
-                'school_id' => $school->id,
-                'module' => $module,
-                'enabled' => true,
-                'enabled_at' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+    $user = User::updateOrCreate(
+        ['email' => $email],
+        [
+            'name' => 'Platform Admin',
+            'password' => Hash::make($password),
+            'status' => 'active',
+            'is_platform_admin' => true,
+        ]
+    );
 
-            $count += $inserted;
-        }
-    }
-
-    $this->info("Backfilled {$count} module rows.");
+    $this->info("Platform admin ready: {$user->email}");
 
     return 0;
-})->purpose('Create missing school_modules rows for every school');
+})->purpose('Create or update a platform administrator account');
 
 // One daily pass: the unique reminder index makes a second run harmless.
 Schedule::command('comms:dispatch')->dailyAt('07:00');

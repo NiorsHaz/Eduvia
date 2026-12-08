@@ -4,11 +4,30 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\School;
-use App\Models\SchoolModule;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 class PlatformController extends Controller
 {
+    public function login(Request $request)
+    {
+        $data = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required|string',
+        ]);
+
+        $user = User::where('email', $data['email'])->first();
+
+        if (! $user || ! Hash::check($data['password'], $user->password) || ! $user->is_platform_admin) {
+            return response()->json(['message' => 'Invalid credentials.'], 401);
+        }
+
+        $token = $user->createToken('platform')->plainTextToken;
+
+        return ['token' => $token];
+    }
+
     public function schools()
     {
         return School::query()->orderBy('id')->get()->map(function (School $school) {
@@ -18,9 +37,13 @@ class PlatformController extends Controller
                 'slug' => $school->slug,
                 'status' => $school->status,
                 'trial_ends_at' => $school->trial_ends_at,
-                'modules' => SchoolModule::withoutGlobalScopes()
-                    ->where('school_id', $school->id)
-                    ->get(['module', 'enabled']),
+                'modules' => collect(config('modules.modules', []))->map(function ($label, $module) use ($school) {
+                    return [
+                        'module' => $module,
+                        'label' => $label,
+                        'enabled' => $school->hasModule($module),
+                    ];
+                })->values(),
             ];
         })->values();
     }
@@ -48,17 +71,23 @@ class PlatformController extends Controller
 
         $data = $request->validate(['enabled' => 'required|boolean']);
 
-        $row = SchoolModule::withoutGlobalScopes()->firstOrNew([
-            'school_id' => $school,
-            'module' => $module,
+        $school = School::findOrFail($school);
+
+        $modules = $school->moduleList();
+
+        if ($data['enabled'] && ! in_array($module, $modules, true)) {
+            $modules[] = $module;
+        }
+
+        if (! $data['enabled']) {
+            $modules = array_values(array_diff($modules, [$module]));
+        }
+
+        $all = array_keys((array) config('modules.modules', []));
+        $school->update([
+            'enabled_modules' => count($modules) === count($all) ? null : $modules,
         ]);
 
-        $row->enabled = $data['enabled'];
-        if ($data['enabled']) {
-            $row->enabled_at = now();
-        }
-        $row->save();
-
-        return ['module' => $module, 'enabled' => (bool) $row->enabled];
+        return ['module' => $module, 'enabled' => $data['enabled']];
     }
 }

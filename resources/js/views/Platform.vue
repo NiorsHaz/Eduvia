@@ -3,7 +3,10 @@ import { onMounted, ref } from 'vue';
 import Button from 'primevue/button';
 import ToggleSwitch from 'primevue/toggleswitch';
 import InputText from 'primevue/inputtext';
+import Password from 'primevue/password';
 
+const email = ref('');
+const password = ref('');
 const token = ref(sessionStorage.getItem('platform_token') || '');
 const authed = ref(!!token.value);
 const schools = ref([]);
@@ -15,7 +18,7 @@ async function platformRequest(path, { method = 'GET', body } = {}) {
         headers: {
             Accept: 'application/json',
             'Content-Type': 'application/json',
-            'X-Platform-Token': token.value,
+            Authorization: `Bearer ${token.value}`,
         },
         body: body ? JSON.stringify(body) : undefined,
     });
@@ -24,10 +27,25 @@ async function platformRequest(path, { method = 'GET', body } = {}) {
     return payload;
 }
 
-function login() {
-    sessionStorage.setItem('platform_token', token.value);
-    authed.value = true;
-    load();
+async function login() {
+    error.value = '';
+    try {
+        const res = await fetch('/api/v1/platform/login', {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email.value, password: password.value }),
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(payload.message || 'Erreur');
+        token.value = payload.token;
+        sessionStorage.setItem('platform_token', token.value);
+        authed.value = true;
+        email.value = '';
+        password.value = '';
+        load();
+    } catch (e) {
+        error.value = e.message;
+    }
 }
 
 function logout() {
@@ -43,7 +61,7 @@ async function load() {
         schools.value = await platformRequest('/schools');
     } catch (e) {
         error.value = e.message;
-        if (e.message === 'Unauthorized.') logout();
+        if (e.message === 'Unauthenticated.') logout();
     }
 }
 
@@ -79,8 +97,12 @@ onMounted(() => {
 
         <div v-if="!authed" class="card" style="max-width: 420px">
             <div class="field">
-                <label>Token plateforme</label>
-                <InputText v-model="token" type="password" style="width: 100%" @keyup.enter="login" />
+                <label>Email</label>
+                <InputText v-model="email" type="email" style="width: 100%" @keyup.enter="login" />
+            </div>
+            <div class="field" style="margin-top: 10px">
+                <label>Mot de passe</label>
+                <Password v-model="password" :feedback="false" toggleMask inputClass="w-full" @keyup.enter="login" />
             </div>
             <Button label="Entrer" icon="pi pi-lock" @click="login" style="margin-top: 12px" />
             <p v-if="error" class="hint" style="color: #c0392b">{{ error }}</p>
@@ -88,7 +110,7 @@ onMounted(() => {
 
         <div v-else>
             <div class="flex justify-between items-center" style="margin-bottom: 16px">
-                <span class="hint">Connecté avec le token plateforme.</span>
+                <span class="hint">Connecté à la plateforme.</span>
                 <Button label="Quitter" icon="pi pi-sign-out" severity="secondary" text @click="logout" />
             </div>
             <p v-if="error" class="hint" style="color: #c0392b">{{ error }}</p>
@@ -110,7 +132,8 @@ onMounted(() => {
                 <div class="settings-list">
                     <div v-for="module in school.modules" :key="module.module" class="setting-row">
                         <div class="setting-copy">
-                            <div class="setting-label">{{ module.module }}</div>
+                            <div class="setting-label">{{ module.label }}</div>
+                            <div class="hint">{{ module.module }}</div>
                         </div>
                         <ToggleSwitch v-model="module.enabled" @change="toggle(school, module)" />
                     </div>

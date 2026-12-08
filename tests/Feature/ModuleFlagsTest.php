@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\School;
-use App\Models\SchoolModule;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -43,20 +42,15 @@ class ModuleFlagsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('enabled', false);
 
-        $this->assertDatabaseHas('school_modules', [
-            'module' => 'finance',
-            'enabled' => 0,
-        ]);
+        $school = School::first();
+        $this->assertNotContains('finance', $school->fresh()->enabled_modules ?? []);
     }
 
     public function test_disabled_module_blocks_its_routes(): void
     {
-        SchoolModule::create([
-            'school_id' => School::first()->id,
-            'module' => 'finance',
-            'enabled' => false,
-            'enabled_at' => null,
-        ]);
+        $all = array_keys((array) config('modules.modules', []));
+        $school = School::first();
+        $school->update(['enabled_modules' => array_values(array_diff($all, ['finance']))]);
 
         Sanctum::actingAs($this->userWith('finance.view'));
 

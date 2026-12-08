@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\School;
-use App\Models\SchoolModule;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -40,7 +39,7 @@ class SchoolProvisioningTest extends TestCase
             'status' => 'active',
         ]);
 
-        $this->assertGreaterThan(0, SchoolModule::where('school_id', $school->id)->count());
+        $this->assertNull($school->fresh()->enabled_modules);
     }
 
     public function test_school_provision_rejects_duplicate_slug(): void

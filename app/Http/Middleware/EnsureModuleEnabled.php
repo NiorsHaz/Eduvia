@@ -2,7 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\SchoolModule;
+use App\Support\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -11,7 +11,9 @@ class EnsureModuleEnabled
 {
     public function handle(Request $request, Closure $next, string $module): Response
     {
-        if (! SchoolModule::isEnabled($module)) {
+        $school = app(TenantContext::class)->school();
+
+        if ($school && ! $school->hasModule($module)) {
             return response()->json([
                 'message' => 'This module is not enabled for your school.',
                 'code' => 'module_disabled',

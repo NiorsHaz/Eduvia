@@ -43,7 +43,8 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
-    Route::prefix('platform')->middleware('platform')->group(function () {
+    Route::post('platform/login', [PlatformController::class, 'login']);
+    Route::prefix('platform')->middleware(['auth:sanctum', 'platform.admin'])->group(function () {
         Route::get('schools', [PlatformController::class, 'schools']);
         Route::put('schools/{school}', [PlatformController::class, 'updateSchool']);
         Route::put('schools/{school}/modules/{module}', [PlatformController::class, 'toggleModule']);
