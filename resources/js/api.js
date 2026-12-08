@@ -2,6 +2,15 @@ const BASE = '/api/v1';
 
 let token = localStorage.getItem('school_token') || null;
 
+export function getSelectedSchool() {
+    return localStorage.getItem('school_slug') || null;
+}
+
+export function setSelectedSchool(slug) {
+    if (slug) localStorage.setItem('school_slug', slug);
+    else localStorage.removeItem('school_slug');
+}
+
 export function setToken(value) {
     token = value;
     if (value) localStorage.setItem('school_token', value);
@@ -25,6 +34,8 @@ async function request(path, { method = 'GET', body, params } = {}) {
 
     const headers = { Accept: 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
+    const schoolSlug = getSelectedSchool();
+    if (schoolSlug) headers['X-School'] = schoolSlug;
 
     const isForm = body instanceof FormData;
     if (body && !isForm) headers['Content-Type'] = 'application/json';

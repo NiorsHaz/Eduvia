@@ -12,7 +12,7 @@ import { auth, logout, can, changePassword } from '../stores/auth';
 import { resetLookups, currentYear } from '../stores/lookups';
 import { school, schoolInitials, hydrateSchool, loadSchoolIdentity } from '../stores/school';
 import { locales, setLocale } from '../i18n';
-import { firstError } from '../api';
+import { firstError, getSelectedSchool, setSelectedSchool } from '../api';
 
 const { t, locale } = useI18n();
 const router = useRouter();
@@ -28,6 +28,16 @@ if (!school.name) loadSchoolIdentity();
 
 const year = computed(() => currentYear());
 const roleLabel = computed(() => auth.user?.roles?.[0] || '');
+
+const availableSchools = computed(() => auth.user?.schools || []);
+const showSchoolSelector = computed(() => availableSchools.value.length > 1);
+const selectedSchoolSlug = ref(getSelectedSchool() || availableSchools.value[0]?.slug || '');
+
+function changeSchool(slug) {
+    if (!slug || slug === getSelectedSchool()) return;
+    setSelectedSchool(slug);
+    window.location.reload();
+}
 
 // Route names and navigation keys differ for a few screens; the breadcrumb
 // must use the navigation key or it prints the raw i18n key.
@@ -163,6 +173,7 @@ function go(name) {
                     <strong class="small">{{ t(`nav.${crumbKey}`) }}</strong>
                 </div>
                 <div class="grow"></div>
+                <Select v-if="showSchoolSelector" v-model="selectedSchoolSlug" :options="availableSchools" optionLabel="name" optionValue="slug" size="small" class="school-select" @update:modelValue="changeSchool" />
                 <div class="top-pill">{{ new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short' }) }}</div>
                 <Select :modelValue="locale" :options="locales" optionLabel="label" optionValue="code" size="small" class="lang-select" @update:modelValue="changeLocale" />
                 <div class="top-user">

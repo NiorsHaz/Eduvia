@@ -1,10 +1,18 @@
 import { reactive } from 'vue';
-import { api, setToken, getToken } from '../api';
+import { api, setToken, getToken, getSelectedSchool, setSelectedSchool } from '../api';
 
 export const auth = reactive({
     user: null,
     loading: true,
 });
+
+function syncSelectedSchool(user) {
+    const schools = user?.schools || [];
+    if (!schools.length) return;
+    const current = getSelectedSchool();
+    const valid = schools.some((s) => s.slug === current);
+    if (!valid) setSelectedSchool(schools[0].slug);
+}
 
 export async function fetchMe() {
     if (!getToken()) {
@@ -13,6 +21,7 @@ export async function fetchMe() {
     }
     try {
         auth.user = await api.get('/auth/me');
+        syncSelectedSchool(auth.user);
     } catch (error) {
         auth.user = null;
     } finally {
@@ -25,6 +34,7 @@ export async function login(identifier, password) {
     const result = await api.post('/auth/login', { identifier, password, device_name: 'web' });
     setToken(result.token);
     auth.user = result.user;
+    syncSelectedSchool(auth.user);
     return result.user;
 }
 
@@ -44,6 +54,7 @@ export async function logout() {
         /* token may already be invalid */
     }
     setToken(null);
+    setSelectedSchool(null);
     auth.user = null;
 }
 

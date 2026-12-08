@@ -128,6 +128,12 @@ class AuthController extends Controller
             'must_change_password' => (bool) $user->must_change_password,
             'staff_id' => $staff?->id,
             'guardian_id' => $guardian?->id,
+            // Schools this account may open; the shell uses this to switch tenants.
+            'schools' => $user->activeSchools()->get()->map(fn (School $school) => [
+                'id' => $school->id,
+                'name' => $school->name,
+                'slug' => $school->slug,
+            ])->values(),
             // The signed-in shell needs the school name; this saves a second request.
             'school' => SchoolProfile::identity(),
         ];
