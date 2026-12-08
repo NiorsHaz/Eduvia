@@ -5,6 +5,7 @@ import { ensureLookups } from './stores/lookups';
 
 const routes = [
     { path: '/login', name: 'login', component: () => import('./views/Login.vue'), meta: { public: true } },
+    { path: '/platform', name: 'platform', component: () => import('./views/Platform.vue'), meta: { public: true } },
     {
         path: '/',
         component: () => import('./layout/AppLayout.vue'),
