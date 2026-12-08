@@ -96,12 +96,12 @@ Route::prefix('v1')->group(function () {
         });
 
         // ---- Academic structure / classes -------------------------------
-        Route::middleware('permission:academics.view')->group(function () {
+        Route::middleware(['permission:academics.view', 'module:academics'])->group(function () {
             Route::get('classes', [ClassroomController::class, 'index']);
             Route::get('classes/{classroom}', [ClassroomController::class, 'show']);
             Route::get('classes/{classroom}/roster', [ClassroomController::class, 'roster']);
         });
-        Route::middleware('permission:academics.manage')->group(function () {
+        Route::middleware(['permission:academics.manage', 'module:academics'])->group(function () {
             Route::post('classes/{classroom}/subjects', [ClassroomController::class, 'assignSubject']);
             Route::delete('class-subject-teachers/{assignment}', [ClassroomController::class, 'unassignSubject']);
         });
@@ -136,14 +136,14 @@ Route::prefix('v1')->group(function () {
         });
 
         // ---- Gradebook ---------------------------------------------------
-        Route::middleware('permission:grading.view')->group(function () {
+        Route::middleware(['permission:grading.view', 'module:academics'])->group(function () {
             Route::get('assessments', [GradebookController::class, 'index']);
             Route::get('assessments/{assessment}', [GradebookController::class, 'show']);
             Route::get('gradebook/missing', [GradebookController::class, 'missing']);
             Route::get('gradebook/stats', [GradebookController::class, 'stats']);
             Route::get('gradebook/events', [GradebookController::class, 'events']);
         });
-        Route::middleware('permission:grading.entry')->group(function () {
+        Route::middleware(['permission:grading.entry', 'module:academics'])->group(function () {
             Route::post('assessments', [GradebookController::class, 'store']);
             Route::put('assessments/{assessment}', [GradebookController::class, 'update']);
             Route::delete('assessments/{assessment}', [GradebookController::class, 'destroy']);
@@ -152,7 +152,7 @@ Route::prefix('v1')->group(function () {
         Route::post('gradebook/workflow', [GradebookController::class, 'workflow'])->middleware('permission:grading.validate');
 
         // ---- Results, promotions, report cards ---------------------------
-        Route::middleware('permission:results.view')->group(function () {
+        Route::middleware(['permission:results.view', 'module:academics'])->group(function () {
             Route::get('results/term', [ResultsController::class, 'termResults']);
             Route::get('results/subjects', [ResultsController::class, 'subjectResults']);
             Route::get('results/annual', [ResultsController::class, 'annual']);
@@ -161,7 +161,7 @@ Route::prefix('v1')->group(function () {
             Route::get('report-cards', [ResultsController::class, 'reportCards']);
             Route::get('report-cards/{reportCard}', [ResultsController::class, 'showReportCard']);
         });
-        Route::middleware('permission:results.manage')->group(function () {
+        Route::middleware(['permission:results.manage', 'module:academics'])->group(function () {
             Route::post('results/compute-term', [ResultsController::class, 'computeTerm']);
             Route::post('results/compute-annual', [ResultsController::class, 'computeAnnual']);
             Route::post('results/promotion-preview', [ResultsController::class, 'promotePreview']);
@@ -199,13 +199,13 @@ Route::prefix('v1')->group(function () {
         });
 
         // ---- Compliance ---------------------------------------------------
-        Route::middleware('permission:compliance.view')->group(function () {
+        Route::middleware(['permission:compliance.view', 'module:compliance'])->group(function () {
             Route::get('policies', [PolicyController::class, 'index']);
             Route::get('policies/{policy}', [PolicyController::class, 'show']);
             Route::get('compliance/calendar', [ComplianceController::class, 'calendar']);
             Route::get('compliance/consents', [ComplianceController::class, 'consents']);
         });
-        Route::middleware('permission:compliance.manage')->group(function () {
+        Route::middleware(['permission:compliance.manage', 'module:compliance'])->group(function () {
             Route::post('policies', [PolicyController::class, 'store']);
             Route::put('policies/{policy}', [PolicyController::class, 'update']);
             Route::post('policies/{policy}/versions', [PolicyController::class, 'storeVersion']);
@@ -215,7 +215,7 @@ Route::prefix('v1')->group(function () {
         // Teachers read accommodations through the gradebook and roll-call payloads;
         // plans and referrals need support.view, counselling sessions need
         // support.confidential.
-        Route::middleware('permission:support.view')->group(function () {
+        Route::middleware(['permission:support.view', 'module:support'])->group(function () {
             Route::get('support/plans', [SupportController::class, 'index']);
             Route::get('support/plans/{plan}', [SupportController::class, 'show']);
             Route::get('support/reviews', [SupportController::class, 'reviews']);
@@ -225,7 +225,7 @@ Route::prefix('v1')->group(function () {
         // visible to a plain support.view holder.
         Route::get('support/sessions', [SupportController::class, 'sessions'])
             ->middleware('permission:support.confidential');
-        Route::middleware('permission:support.manage')->group(function () {
+        Route::middleware(['permission:support.manage', 'module:support'])->group(function () {
             Route::post('support/plans', [SupportController::class, 'store']);
             Route::put('support/plans/{plan}', [SupportController::class, 'update']);
             Route::post('support/plans/{plan}/goals', [SupportController::class, 'storeGoal']);
@@ -237,13 +237,13 @@ Route::prefix('v1')->group(function () {
             Route::post('support/referrals/{referral}/close', [SupportController::class, 'closeReferral']);
         });
         // ---- Safety, drills and safeguarding -----------------------------
-        Route::middleware('permission:safety.view')->group(function () {
+        Route::middleware(['permission:safety.view', 'module:safety'])->group(function () {
             Route::get('safety/plans', [SafetyController::class, 'plans']);
             Route::get('safety/drills', [SafetyController::class, 'drills']);
             Route::get('safety/visitors', [SafetyController::class, 'visitors']);
             Route::get('safety/incidents', [SafetyController::class, 'incidents']);
         });
-        Route::middleware('permission:safety.manage')->group(function () {
+        Route::middleware(['permission:safety.manage', 'module:safety'])->group(function () {
             Route::post('safety/plans', [SafetyController::class, 'storePlan']);
             Route::put('safety/plans/{plan}', [SafetyController::class, 'updatePlan']);
             Route::post('safety/drills', [SafetyController::class, 'storeDrill']);
@@ -260,14 +260,14 @@ Route::prefix('v1')->group(function () {
         });
 
         // ---- Facilities, works and maintenance ---------------------------
-        Route::middleware('permission:facilities.view')->group(function () {
+        Route::middleware(['permission:facilities.view', 'module:facilities'])->group(function () {
             Route::get('facilities/work-orders', [FacilityController::class, 'workOrders']);
             Route::get('facilities/utilisation', [FacilityController::class, 'utilisation']);
             Route::get('facilities/maintenance', [FacilityController::class, 'maintenance']);
             Route::get('facilities/inspections', [FacilityController::class, 'inspections']);
             Route::get('facilities/assets', [FacilityController::class, 'assets']);
         });
-        Route::middleware('permission:facilities.manage')->group(function () {
+        Route::middleware(['permission:facilities.manage', 'module:facilities'])->group(function () {
             Route::post('facilities/work-orders', [FacilityController::class, 'storeWorkOrder']);
             Route::post('facilities/work-orders/{order}/transition', [FacilityController::class, 'transitionWorkOrder']);
             Route::post('facilities/maintenance', [FacilityController::class, 'storeMaintenance']);
@@ -278,7 +278,7 @@ Route::prefix('v1')->group(function () {
         });
 
         // ---- Activities (co-curricular) ---------------------------------
-        Route::middleware('permission:activities.view')->group(function () {
+        Route::middleware(['permission:activities.view', 'module:activities'])->group(function () {
             Route::get('activities', [ActivityController::class, 'index']);
             Route::get('activities/{activity}/members', [ActivityController::class, 'members']);
             Route::get('activities/{activity}/events', [ActivityController::class, 'events']);
@@ -286,7 +286,7 @@ Route::prefix('v1')->group(function () {
             Route::get('activities/eligibility', [ActivityController::class, 'checkEligibility']);
             Route::get('students/{student}/activities', [ActivityController::class, 'studentActivities']);
         });
-        Route::middleware('permission:activities.manage')->group(function () {
+        Route::middleware(['permission:activities.manage', 'module:activities'])->group(function () {
             Route::post('activities', [ActivityController::class, 'store']);
             Route::put('activities/{activity}', [ActivityController::class, 'update']);
             Route::post('activities/{activity}/members', [ActivityController::class, 'addMember']);
@@ -297,12 +297,12 @@ Route::prefix('v1')->group(function () {
         });
 
         // ---- Communications ---------------------------------------------
-        Route::middleware('permission:comms.view')->group(function () {
+        Route::middleware(['permission:comms.view', 'module:comms'])->group(function () {
             Route::get('comms/templates', [CommunicationController::class, 'templates']);
             Route::get('comms/outbox', [CommunicationController::class, 'outbox']);
             Route::get('comms/announcements', [CommunicationController::class, 'announcements']);
         });
-        Route::middleware('permission:comms.send')->group(function () {
+        Route::middleware(['permission:comms.send', 'module:comms'])->group(function () {
             Route::post('comms/templates', [CommunicationController::class, 'storeTemplate']);
             Route::put('comms/templates/{template}', [CommunicationController::class, 'updateTemplate']);
             Route::post('comms/templates/{template}/approve', [CommunicationController::class, 'approveTemplate']);
@@ -343,13 +343,13 @@ Route::prefix('v1')->group(function () {
         });
 
         // ---- Vision, mission and strategy --------------------------------
-        Route::middleware('permission:strategy.view')->group(function () {
+        Route::middleware(['permission:strategy.view', 'module:strategy'])->group(function () {
             Route::get('strategy/plans', [StrategyController::class, 'index']);
             Route::get('strategy/plans/{plan}', [StrategyController::class, 'show']);
             Route::get('strategy/plans/{plan}/review', [StrategyController::class, 'review']);
             Route::get('strategy/metrics', [StrategyController::class, 'metrics']);
         });
-        Route::middleware('permission:strategy.manage')->group(function () {
+        Route::middleware(['permission:strategy.manage', 'module:strategy'])->group(function () {
             Route::post('strategy/plans', [StrategyController::class, 'store']);
             Route::put('strategy/plans/{plan}', [StrategyController::class, 'update']);
             Route::post('strategy/plans/{plan}/approve', [StrategyController::class, 'approve']);
@@ -360,18 +360,18 @@ Route::prefix('v1')->group(function () {
         });
 
         // ---- Equity, inclusion and student voice -------------------------
-        Route::middleware('permission:equity.view')->group(function () {
+        Route::middleware(['permission:equity.view', 'module:equity'])->group(function () {
             Route::get('equity/report', [EquityController::class, 'report']);
             Route::get('equity/export', [EquityController::class, 'export']);
             Route::get('equity/flags', [EquityController::class, 'flags']);
         });
-        Route::middleware('permission:equity.manage')->group(function () {
+        Route::middleware(['permission:equity.manage', 'module:equity'])->group(function () {
             Route::post('equity/flags', [EquityController::class, 'storeFlag']);
             Route::delete('equity/flags/{flag}', [EquityController::class, 'destroyFlag']);
         });
 
         // ---- Discipline --------------------------------------------------
-        Route::middleware('permission:discipline.view')->group(function () {
+        Route::middleware(['permission:discipline.view', 'module:discipline'])->group(function () {
             Route::get('discipline/incidents', [DisciplineController::class, 'index']);
             Route::get('discipline/incidents/{incident}', [DisciplineController::class, 'show']);
             Route::get('discipline/categories', [DisciplineController::class, 'categories']);
@@ -379,7 +379,7 @@ Route::prefix('v1')->group(function () {
             Route::get('discipline/stats', [DisciplineController::class, 'stats']);
             Route::get('discipline/export', [DisciplineController::class, 'export']);
         });
-        Route::middleware('permission:discipline.manage')->group(function () {
+        Route::middleware(['permission:discipline.manage', 'module:discipline'])->group(function () {
             Route::post('discipline/incidents', [DisciplineController::class, 'store']);
             Route::post('discipline/incidents/{incident}/actions', [DisciplineController::class, 'storeAction']);
             Route::get('discipline/approvers', [DisciplineController::class, 'approvers']);
@@ -400,7 +400,7 @@ Route::prefix('v1')->group(function () {
         });
 
         // ---- Finance -----------------------------------------------------
-        Route::middleware('permission:finance.view')->group(function () {
+        Route::middleware(['permission:finance.view', 'module:finance'])->group(function () {
             Route::get('charges', [ChargeController::class, 'index']);
             Route::get('charges/{charge}/adjustments', [ChargeController::class, 'adjustments']);
             Route::get('finance/balances', [ChargeController::class, 'balances']);
@@ -415,7 +415,7 @@ Route::prefix('v1')->group(function () {
             Route::get('expenses', [ExpenseController::class, 'index']);
             Route::get('finance/student-discounts', [FeeController::class, 'studentDiscounts']);
         });
-        Route::middleware('permission:finance.manage')->group(function () {
+        Route::middleware(['permission:finance.manage', 'module:finance'])->group(function () {
             Route::post('charges', [ChargeController::class, 'store']);
             Route::post('charges/{charge}/cancel', [ChargeController::class, 'cancel']);
             Route::post('charges/{charge}/adjustments', [ChargeController::class, 'storeAdjustment']);

@@ -96,7 +96,6 @@ Artisan::command('school:provision {name} {slug} {email} {--password=}', functio
         'school_id' => $school->id,
         'name' => $name.' — Campus principal',
         'code' => strtoupper(substr($slug, 0, 6)),
-        'is_main' => true,
     ]);
 
     SchoolProfile::currentOrCreate();
