@@ -4,10 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Complaint;
+use App\Rules\TenantExists;
 use App\Services\PortalService;
+/** Staff side of the portal: conference slots, their bookings and complaints. */
 use Illuminate\Http\Request;
 
-/** Staff side of the portal: conference slots, their bookings and complaints. */
 class ConferenceController extends Controller
 {
     public function __construct(private readonly PortalService $portal) {}
@@ -20,8 +21,8 @@ class ConferenceController extends Controller
     public function storeSlot(Request $request)
     {
         $data = $request->validate([
-            'staff_id' => 'required|integer|exists:staff,id',
-            'term_id' => 'nullable|integer|exists:terms,id',
+            'staff_id' => ['required', 'integer', new TenantExists('staff')],
+            'term_id' => ['nullable', 'integer', new TenantExists('terms')],
             'conference_date' => 'required|date|after_or_equal:today',
             'start_time' => 'required|date_format:H:i',
             'duration_minutes' => 'nullable|integer|min:5|max:120',

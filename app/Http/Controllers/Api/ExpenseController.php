@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Expense;
+use App\Rules\TenantExists;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -21,13 +22,13 @@ class ExpenseController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'academic_year_id' => 'nullable|integer|exists:academic_years,id',
-            'category_id' => 'required|integer|exists:expense_categories,id',
+            'academic_year_id' => ['nullable', 'integer', new TenantExists('academic_years')],
+            'category_id' => ['required', 'integer', new TenantExists('expense_categories')],
             'supplier' => 'nullable|string|max:160',
             'description' => 'required|string|max:200',
             'amount' => 'required|integer|min:1',
             'expense_date' => 'required|date',
-            'payment_method_id' => 'nullable|integer|exists:payment_methods,id',
+            'payment_method_id' => ['nullable', 'integer', new TenantExists('payment_methods')],
             'reference' => 'nullable|string|max:120',
         ]);
 

@@ -12,6 +12,7 @@ use App\Models\Student;
 use App\Models\SubjectTermResult;
 use App\Models\Term;
 use App\Models\TermResult;
+use App\Rules\TenantExists;
 use App\Services\GradeCalculator;
 use App\Services\PolicyService;
 use App\Services\PromotionEvaluator;
@@ -32,8 +33,8 @@ class ResultsController extends Controller
     public function computeTerm(Request $request)
     {
         $data = $request->validate([
-            'class_id' => 'required|integer|exists:classes,id',
-            'term_id' => 'required|integer|exists:terms,id',
+            'class_id' => ['required', 'integer', new TenantExists('classes')],
+            'term_id' => ['required', 'integer', new TenantExists('terms')],
         ]);
 
         $class = Classroom::findOrFail($data['class_id']);
@@ -62,8 +63,8 @@ class ResultsController extends Controller
     public function termResults(Request $request)
     {
         $data = $request->validate([
-            'class_id' => 'required|integer|exists:classes,id',
-            'term_id' => 'required|integer|exists:terms,id',
+            'class_id' => ['required', 'integer', new TenantExists('classes')],
+            'term_id' => ['required', 'integer', new TenantExists('terms')],
         ]);
 
         $className = Classroom::with('level')->find($data['class_id'])?->label;
@@ -89,8 +90,8 @@ class ResultsController extends Controller
     public function subjectResults(Request $request)
     {
         $data = $request->validate([
-            'class_id' => 'required|integer|exists:classes,id',
-            'term_id' => 'required|integer|exists:terms,id',
+            'class_id' => ['required', 'integer', new TenantExists('classes')],
+            'term_id' => ['required', 'integer', new TenantExists('terms')],
         ]);
 
         return SubjectTermResult::with('student')
@@ -101,8 +102,8 @@ class ResultsController extends Controller
     public function computeAnnual(Request $request)
     {
         $data = $request->validate([
-            'class_id' => 'required|integer|exists:classes,id',
-            'academic_year_id' => 'required|integer|exists:academic_years,id',
+            'class_id' => ['required', 'integer', new TenantExists('classes')],
+            'academic_year_id' => ['required', 'integer', new TenantExists('academic_years')],
         ]);
 
         $results = $this->calculator->computeAnnual((int) $data['class_id'], (int) $data['academic_year_id']);
@@ -113,8 +114,8 @@ class ResultsController extends Controller
     public function annual(Request $request)
     {
         $data = $request->validate([
-            'class_id' => 'required|integer|exists:classes,id',
-            'academic_year_id' => 'required|integer|exists:academic_years,id',
+            'class_id' => ['required', 'integer', new TenantExists('classes')],
+            'academic_year_id' => ['required', 'integer', new TenantExists('academic_years')],
         ]);
 
         return AnnualResult::with('student')
@@ -126,7 +127,7 @@ class ResultsController extends Controller
     public function promotePreview(Request $request)
     {
         $class = Classroom::findOrFail($request->validate([
-            'class_id' => 'required|integer|exists:classes,id',
+            'class_id' => ['required', 'integer', new TenantExists('classes')],
         ])['class_id']);
 
         return ['suggestions' => $this->promotions->applyToClass($class)];
@@ -155,7 +156,7 @@ class ResultsController extends Controller
 
     public function buildReportCard(Request $request, Student $student)
     {
-        $data = $request->validate(['term_id' => 'required|integer|exists:terms,id']);
+        $data = $request->validate(['term_id' => ['required', 'integer', new TenantExists('terms')]]);
         $term = Term::with('academicYear')->findOrFail($data['term_id']);
 
         $card = $this->reportCards->build($student, $term, $request->user()->id);
@@ -166,8 +167,8 @@ class ResultsController extends Controller
     public function buildClassReportCards(Request $request)
     {
         $data = $request->validate([
-            'class_id' => 'required|integer|exists:classes,id',
-            'term_id' => 'required|integer|exists:terms,id',
+            'class_id' => ['required', 'integer', new TenantExists('classes')],
+            'term_id' => ['required', 'integer', new TenantExists('terms')],
         ]);
 
         $term = Term::with('academicYear')->findOrFail($data['term_id']);
@@ -202,7 +203,7 @@ class ResultsController extends Controller
     public function rules(Request $request)
     {
         $data = $request->validate([
-            'class_id' => 'required|integer|exists:classes,id',
+            'class_id' => ['required', 'integer', new TenantExists('classes')],
         ]);
 
         $class = Classroom::findOrFail($data['class_id']);

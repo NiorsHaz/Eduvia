@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\Message;
 use App\Models\MessageTemplate;
+use App\Rules\TenantExists;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -71,7 +72,7 @@ class CommunicationController extends Controller
             'audience_type' => ['required', Rule::in(Announcement::AUDIENCES)],
             'audience_ref' => 'required|string|max:100',
             'publish_at' => 'nullable|date',
-            'attachment_document_id' => 'nullable|integer|exists:documents,id',
+            'attachment_document_id' => ['nullable', 'integer', new TenantExists('documents')],
         ]);
 
         $announcement = $this->notifications->publishAnnouncement($data, $request->user());

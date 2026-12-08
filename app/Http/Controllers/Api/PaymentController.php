@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Models\PaymentReversal;
 use App\Models\Receipt;
+use App\Rules\TenantExists;
 use App\Services\PaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,19 +31,19 @@ class PaymentController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'academic_year_id' => 'required|integer|exists:academic_years,id',
-            'payment_method_id' => 'required|integer|exists:payment_methods,id',
+            'academic_year_id' => ['required', 'integer', new TenantExists('academic_years')],
+            'payment_method_id' => ['required', 'integer', new TenantExists('payment_methods')],
             'amount' => 'required|integer|min:1',
             'paid_at' => 'nullable|date',
             'reference' => 'nullable|string|max:120',
-            'payer_guardian_id' => 'nullable|integer|exists:guardians,id',
+            'payer_guardian_id' => ['nullable', 'integer', new TenantExists('guardians')],
             'payer_name' => 'nullable|string|max:160',
             'notes' => 'nullable|string',
             'client_uuid' => 'nullable|uuid',
             'charge_ids' => 'nullable|array',
-            'charge_ids.*' => 'integer|exists:charges,id',
+            'charge_ids.*' => ['integer', new TenantExists('charges')],
             'allocations' => 'nullable|array',
-            'allocations.*.charge_id' => 'required_with:allocations|integer|exists:charges,id',
+            'allocations.*.charge_id' => ['required_with:allocations', 'integer', new TenantExists('charges')],
             'allocations.*.amount' => 'required_with:allocations|integer|min:1',
         ]);
 
@@ -60,10 +61,10 @@ class PaymentController extends Controller
     {
         $data = $request->validate([
             'allocations' => 'nullable|array',
-            'allocations.*.charge_id' => 'required_with:allocations|integer|exists:charges,id',
+            'allocations.*.charge_id' => ['required_with:allocations', 'integer', new TenantExists('charges')],
             'allocations.*.amount' => 'required_with:allocations|integer|min:1',
             'charge_ids' => 'nullable|array',
-            'charge_ids.*' => 'integer|exists:charges,id',
+            'charge_ids.*' => ['integer', new TenantExists('charges')],
         ]);
 
         $verified = $this->payments->verify($payment, $request->user(), $data['allocations'] ?? null, $data['charge_ids'] ?? []);
@@ -75,7 +76,7 @@ class PaymentController extends Controller
     {
         $data = $request->validate([
             'allocations' => 'required|array|min:1',
-            'allocations.*.charge_id' => 'required|integer|exists:charges,id',
+            'allocations.*.charge_id' => ['required', 'integer', new TenantExists('charges')],
             'allocations.*.amount' => 'required|integer|min:1',
         ]);
 

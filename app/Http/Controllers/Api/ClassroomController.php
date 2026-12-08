@@ -8,6 +8,7 @@ use App\Models\ClassSubjectTeacher;
 use App\Models\Enrollment;
 use App\Models\LevelSubject;
 use App\Models\TimetableEntry;
+use App\Rules\TenantExists;
 use Illuminate\Http\Request;
 
 class ClassroomController extends Controller
@@ -69,8 +70,8 @@ class ClassroomController extends Controller
     public function assignSubject(Request $request, Classroom $classroom)
     {
         $data = $request->validate([
-            'subject_id' => 'required|integer|exists:subjects,id',
-            'staff_id' => 'required|integer|exists:staff,id',
+            'subject_id' => ['required', 'integer', new TenantExists('subjects')],
+            'staff_id' => ['required', 'integer', new TenantExists('staff')],
             'starts_on' => 'nullable|date',
             'ends_on' => 'nullable|date|after_or_equal:starts_on',
         ]);

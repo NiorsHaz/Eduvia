@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Policy;
+use App\Rules\TenantExists;
 use App\Services\ComplianceService;
 use Illuminate\Http\Request;
 
@@ -96,7 +97,7 @@ class PolicyController extends Controller
         return $request->validate([
             'title' => 'sometimes|required|string|max:180',
             'category' => 'sometimes|required|in:governance,academic,finance,hr,safety,data',
-            'owner_staff_id' => 'nullable|integer|exists:staff,id',
+            'owner_staff_id' => ['nullable', 'integer', new TenantExists('staff')],
             'review_due_on' => 'nullable|date',
             'status' => 'sometimes|in:draft,active,under_review,archived',
         ]);

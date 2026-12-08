@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Staff;
 use App\Models\TemporaryRoleGrant;
 use App\Models\User;
+use App\Rules\TenantExists;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -36,7 +37,7 @@ class UserController extends Controller
             'status' => 'in:active,suspended,deactivated',
             'roles' => 'array',
             'roles.*' => 'string|exists:roles,name',
-            'staff_id' => 'nullable|integer|exists:staff,id',
+            'staff_id' => ['nullable', 'integer', new TenantExists('staff')],
         ]);
 
         if (empty($data['email']) && empty($data['phone'])) {

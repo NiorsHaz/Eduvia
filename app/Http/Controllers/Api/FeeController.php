@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Charge;
 use App\Models\StudentDiscount;
+use App\Rules\TenantExists;
 use App\Services\FeeService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -16,11 +17,11 @@ class FeeController extends Controller
     public function generate(Request $request)
     {
         $data = $request->validate([
-            'academic_year_id' => 'required|integer|exists:academic_years,id',
+            'academic_year_id' => ['required', 'integer', new TenantExists('academic_years')],
             'level_ids' => 'nullable|array',
-            'level_ids.*' => 'integer|exists:levels,id',
+            'level_ids.*' => ['integer', new TenantExists('levels')],
             'class_ids' => 'nullable|array',
-            'class_ids.*' => 'integer|exists:classes,id',
+            'class_ids.*' => ['integer', new TenantExists('classes')],
             'include_optional' => 'boolean',
             'preview' => 'boolean',
         ]);
@@ -51,9 +52,9 @@ class FeeController extends Controller
     public function grantDiscount(Request $request)
     {
         $data = $request->validate([
-            'student_id' => 'required|integer|exists:students,id',
-            'discount_id' => 'required|integer|exists:discounts,id',
-            'academic_year_id' => 'required|integer|exists:academic_years,id',
+            'student_id' => ['required', 'integer', new TenantExists('students')],
+            'discount_id' => ['required', 'integer', new TenantExists('discounts')],
+            'academic_year_id' => ['required', 'integer', new TenantExists('academic_years')],
             'note' => 'nullable|string',
         ]);
 
@@ -93,8 +94,8 @@ class FeeController extends Controller
     public function runPenalties(Request $request)
     {
         $data = $request->validate([
-            'academic_year_id' => 'required|integer|exists:academic_years,id',
-            'charge_id' => 'nullable|integer|exists:charges,id',
+            'academic_year_id' => ['required', 'integer', new TenantExists('academic_years')],
+            'charge_id' => ['nullable', 'integer', new TenantExists('charges')],
         ]);
 
         $charges = Charge::where('academic_year_id', $data['academic_year_id'])

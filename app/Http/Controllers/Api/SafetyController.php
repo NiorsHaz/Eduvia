@@ -8,6 +8,7 @@ use App\Models\EmergencyPlan;
 use App\Models\SafeguardingCheck;
 use App\Models\SafetyIncident;
 use App\Models\Visitor;
+use App\Rules\TenantExists;
 use App\Services\SafetyService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -83,7 +84,7 @@ class SafetyController extends Controller
             'purpose' => 'required|string|max:160',
             'phone' => 'nullable|string|max:40',
             'badge_number' => 'nullable|string|max:40',
-            'host_staff_id' => 'nullable|integer|exists:staff,id',
+            'host_staff_id' => ['nullable', 'integer', new TenantExists('staff')],
         ]);
 
         return response()->json($this->safety->signIn($data, $request->user()), 201);
@@ -127,7 +128,7 @@ class SafetyController extends Controller
     public function storeCheck(Request $request)
     {
         $data = $request->validate([
-            'staff_id' => 'required|integer|exists:staff,id',
+            'staff_id' => ['required', 'integer', new TenantExists('staff')],
             'type' => ['required', Rule::in(SafeguardingCheck::TYPES)],
             'checked_on' => 'nullable|date',
             'expires_on' => 'nullable|date|after:checked_on',

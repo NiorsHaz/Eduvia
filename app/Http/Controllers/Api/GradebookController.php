@@ -11,6 +11,7 @@ use App\Models\Grade;
 use App\Models\GradeHistory;
 use App\Models\GradeValidationEvent;
 use App\Models\Term;
+use App\Rules\TenantExists;
 use App\Services\GradeCalculator;
 use App\Services\PolicyService;
 use App\Services\SupportPlanService;
@@ -106,7 +107,7 @@ class GradebookController extends Controller
         $data = $request->validate([
             'reason' => 'nullable|string|max:255',
             'grades' => 'required|array|min:1',
-            'grades.*.student_id' => 'required|integer|exists:students,id',
+            'grades.*.student_id' => ['required', 'integer', new TenantExists('students')],
             'grades.*.status' => 'required|in:graded,absent,excused,not_graded',
             'grades.*.score' => 'nullable|numeric|min:0',
             'grades.*.comment' => 'nullable|string|max:255',
@@ -160,9 +161,9 @@ class GradebookController extends Controller
     public function workflow(Request $request)
     {
         $data = $request->validate([
-            'class_id' => 'required|integer|exists:classes,id',
-            'subject_id' => 'required|integer|exists:subjects,id',
-            'term_id' => 'required|integer|exists:terms,id',
+            'class_id' => ['required', 'integer', new TenantExists('classes')],
+            'subject_id' => ['required', 'integer', new TenantExists('subjects')],
+            'term_id' => ['required', 'integer', new TenantExists('terms')],
             'action' => 'required|in:submit,validate,reject,reopen',
             'reason' => 'required_if:action,reject,reopen|nullable|string|max:255',
         ]);
@@ -270,9 +271,9 @@ class GradebookController extends Controller
     private function validateAssessment(Request $request): array
     {
         return $request->validate([
-            'class_subject_teacher_id' => 'required|integer|exists:class_subject_teachers,id',
-            'term_id' => 'required|integer|exists:terms,id',
-            'assessment_type_id' => 'required|integer|exists:assessment_types,id',
+            'class_subject_teacher_id' => ['required', 'integer', new TenantExists('class_subject_teachers')],
+            'term_id' => ['required', 'integer', new TenantExists('terms')],
+            'assessment_type_id' => ['required', 'integer', new TenantExists('assessment_types')],
             'title' => 'required|string|max:160',
             'assessment_date' => 'nullable|date',
             'max_score' => 'required|numeric|min:0.01',

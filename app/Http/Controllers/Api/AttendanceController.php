@@ -9,6 +9,7 @@ use App\Models\AttendanceRecordHistory;
 use App\Models\AttendanceSession;
 use App\Models\Classroom;
 use App\Models\Enrollment;
+use App\Rules\TenantExists;
 use App\Services\AttendanceService;
 use App\Services\SupportPlanService;
 use Illuminate\Http\Request;
@@ -44,9 +45,9 @@ class AttendanceController extends Controller
     public function roster(Request $request)
     {
         $data = $request->validate([
-            'class_id' => 'required|integer|exists:classes,id',
+            'class_id' => ['required', 'integer', new TenantExists('classes')],
             'date' => 'required|date',
-            'timetable_entry_id' => 'nullable|integer|exists:timetable_entries,id',
+            'timetable_entry_id' => ['nullable', 'integer', new TenantExists('timetable_entries')],
         ]);
 
         $class = Classroom::with('level')->findOrFail($data['class_id']);
@@ -77,13 +78,13 @@ class AttendanceController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'class_id' => 'required|integer|exists:classes,id',
+            'class_id' => ['required', 'integer', new TenantExists('classes')],
             'session_date' => 'required|date',
-            'term_id' => 'nullable|integer|exists:terms,id',
-            'timetable_entry_id' => 'nullable|integer|exists:timetable_entries,id',
+            'term_id' => ['nullable', 'integer', new TenantExists('terms')],
+            'timetable_entry_id' => ['nullable', 'integer', new TenantExists('timetable_entries')],
             'client_uuid' => 'nullable|uuid',
             'records' => 'required|array|min:1',
-            'records.*.student_id' => 'required|integer|exists:students,id',
+            'records.*.student_id' => ['required', 'integer', new TenantExists('students')],
             'records.*.status' => 'required|in:present,absent,late,excused,left_early',
             'records.*.minutes_late' => 'nullable|integer|min:0',
             'records.*.note' => 'nullable|string|max:255',
@@ -128,11 +129,11 @@ class AttendanceController extends Controller
     public function storeJustification(Request $request)
     {
         $data = $request->validate([
-            'student_id' => 'required|integer|exists:students,id',
+            'student_id' => ['required', 'integer', new TenantExists('students')],
             'date_from' => 'required|date',
             'date_to' => 'required|date|after_or_equal:date_from',
             'reason' => 'required|string',
-            'attendance_record_id' => 'nullable|integer|exists:attendance_records,id',
+            'attendance_record_id' => ['nullable', 'integer', new TenantExists('attendance_records')],
         ]);
 
         $justification = AbsenceJustification::create($data + [

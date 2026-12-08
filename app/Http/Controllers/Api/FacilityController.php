@@ -7,6 +7,7 @@ use App\Models\Asset;
 use App\Models\FacilityInspection;
 use App\Models\MaintenanceTask;
 use App\Models\WorkOrder;
+use App\Rules\TenantExists;
 use App\Services\FacilityService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -26,10 +27,10 @@ class FacilityController extends Controller
             'title' => 'required|string|max:160',
             'category' => ['required', Rule::in(WorkOrder::CATEGORIES)],
             'priority' => ['sometimes', Rule::in(WorkOrder::PRIORITIES)],
-            'room_id' => 'nullable|integer|exists:rooms,id',
-            'building_id' => 'nullable|integer|exists:buildings,id',
+            'room_id' => ['nullable', 'integer', new TenantExists('rooms')],
+            'building_id' => ['nullable', 'integer', new TenantExists('buildings')],
             'description' => 'nullable|string|max:4000',
-            'assigned_staff_id' => 'nullable|integer|exists:staff,id',
+            'assigned_staff_id' => ['nullable', 'integer', new TenantExists('staff')],
             'due_on' => 'nullable|date',
             'cost_amount' => 'nullable|integer|min:0',
         ]);
@@ -44,7 +45,7 @@ class FacilityController extends Controller
     {
         $data = $request->validate([
             'to' => ['required', Rule::in(WorkOrder::STATUSES)],
-            'assigned_staff_id' => 'nullable|integer|exists:staff,id',
+            'assigned_staff_id' => ['nullable', 'integer', new TenantExists('staff')],
             'priority' => ['sometimes', Rule::in(WorkOrder::PRIORITIES)],
             'due_on' => 'nullable|date',
             'cost_amount' => 'nullable|integer|min:0',
@@ -73,10 +74,10 @@ class FacilityController extends Controller
             'title' => 'required|string|max:160',
             'asset_type' => ['required', Rule::in(MaintenanceTask::ASSET_TYPES)],
             'asset_ref' => 'nullable|string|max:80',
-            'room_id' => 'nullable|integer|exists:rooms,id',
+            'room_id' => ['nullable', 'integer', new TenantExists('rooms')],
             'frequency' => ['required', Rule::in(MaintenanceTask::FREQUENCIES)],
             'next_due_on' => 'required|date',
-            'assigned_staff_id' => 'nullable|integer|exists:staff,id',
+            'assigned_staff_id' => ['nullable', 'integer', new TenantExists('staff')],
             'is_active' => 'sometimes|boolean',
             'notes' => 'nullable|string|max:2000',
         ]);
@@ -90,10 +91,10 @@ class FacilityController extends Controller
             'title' => 'sometimes|string|max:160',
             'asset_type' => ['sometimes', Rule::in(MaintenanceTask::ASSET_TYPES)],
             'asset_ref' => 'nullable|string|max:80',
-            'room_id' => 'nullable|integer|exists:rooms,id',
+            'room_id' => ['nullable', 'integer', new TenantExists('rooms')],
             'frequency' => ['sometimes', Rule::in(MaintenanceTask::FREQUENCIES)],
             'next_due_on' => 'sometimes|date',
-            'assigned_staff_id' => 'nullable|integer|exists:staff,id',
+            'assigned_staff_id' => ['nullable', 'integer', new TenantExists('staff')],
             'is_active' => 'sometimes|boolean',
             'notes' => 'nullable|string|max:2000',
         ]);
@@ -144,8 +145,8 @@ class FacilityController extends Controller
             'tag' => ['required', 'string', 'max:60', Rule::unique('assets', 'tag')->ignore($id)],
             'name' => 'required|string|max:120',
             'category' => ['required', Rule::in(Asset::CATEGORIES)],
-            'room_id' => 'nullable|integer|exists:rooms,id',
-            'assigned_to_staff_id' => 'nullable|integer|exists:staff,id',
+            'room_id' => ['nullable', 'integer', new TenantExists('rooms')],
+            'assigned_to_staff_id' => ['nullable', 'integer', new TenantExists('staff')],
             'purchase_on' => 'nullable|date',
             'warranty_until' => 'nullable|date|after_or_equal:purchase_on',
             'status' => ['sometimes', Rule::in(Asset::STATUSES)],

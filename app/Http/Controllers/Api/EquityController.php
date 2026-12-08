@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\EquityFlag;
+use App\Rules\TenantExists;
 use App\Services\EquityReportService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -28,7 +29,7 @@ class EquityController extends Controller
     {
         $data = $request->validate([
             'dimension' => ['nullable', Rule::in(array_keys(EquityReportService::DIMENSIONS))],
-            'term_id' => 'nullable|integer|exists:terms,id',
+            'term_id' => ['nullable', 'integer', new TenantExists('terms')],
         ]);
 
         $report = $this->equity->report(
@@ -84,7 +85,7 @@ class EquityController extends Controller
     public function storeFlag(Request $request)
     {
         $data = $request->validate([
-            'student_id' => 'required|integer|exists:students,id',
+            'student_id' => ['required', 'integer', new TenantExists('students')],
             'type' => ['required', Rule::in(array_keys(EquityFlag::TYPES))],
             'note' => 'nullable|string|max:2000',
             'confidential' => 'sometimes|boolean',

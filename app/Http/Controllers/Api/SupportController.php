@@ -11,6 +11,7 @@ use App\Models\Student;
 use App\Models\SupportAccommodation;
 use App\Models\SupportGoal;
 use App\Models\SupportPlan;
+use App\Rules\TenantExists;
 use App\Services\SupportPlanService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -204,8 +205,8 @@ class SupportController extends Controller
     public function storeSession(Request $request)
     {
         $data = $request->validate([
-            'student_id' => 'required|integer|exists:students,id',
-            'counsellor_staff_id' => 'nullable|integer|exists:staff,id',
+            'student_id' => ['required', 'integer', new TenantExists('students')],
+            'counsellor_staff_id' => ['nullable', 'integer', new TenantExists('staff')],
             'held_at' => 'required|date',
             'topic' => 'required|string|max:160',
             'confidential_summary' => 'nullable|string|max:4000',
@@ -246,7 +247,7 @@ class SupportController extends Controller
     public function storeReferral(Request $request)
     {
         $data = $request->validate([
-            'student_id' => 'required|integer|exists:students,id',
+            'student_id' => ['required', 'integer', new TenantExists('students')],
             'service' => ['required', Rule::in(Referral::SERVICES)],
             'external_contact' => 'nullable|string|max:160',
             'referred_on' => 'required|date',
@@ -278,7 +279,7 @@ class SupportController extends Controller
 
     public function immunizations(Request $request)
     {
-        $request->validate(['student_id' => 'required|integer|exists:students,id']);
+        $request->validate(['student_id' => ['required', 'integer', new TenantExists('students')]]);
 
         return Immunization::with('student:id,first_name,last_name,student_number')
             ->where('student_id', $request->integer('student_id'))
@@ -298,7 +299,7 @@ class SupportController extends Controller
     public function storeImmunization(Request $request)
     {
         $data = $request->validate([
-            'student_id' => 'required|integer|exists:students,id',
+            'student_id' => ['required', 'integer', new TenantExists('students')],
             'vaccine' => 'required|string|max:80',
             'dose' => 'nullable|string|max:20',
             'administered_on' => 'required|date',
@@ -315,7 +316,7 @@ class SupportController extends Controller
 
     public function medications(Request $request)
     {
-        $request->validate(['student_id' => 'required|integer|exists:students,id']);
+        $request->validate(['student_id' => ['required', 'integer', new TenantExists('students')]]);
 
         return MedicationAdministration::with(['student:id,first_name,last_name', 'giver:id,name'])
             ->where('student_id', $request->integer('student_id'))
@@ -336,7 +337,7 @@ class SupportController extends Controller
     public function storeMedication(Request $request)
     {
         $data = $request->validate([
-            'student_id' => 'required|integer|exists:students,id',
+            'student_id' => ['required', 'integer', new TenantExists('students')],
             'medication' => 'required|string|max:100',
             'dose' => 'required|string|max:40',
             'given_at' => 'required|date',
@@ -354,12 +355,12 @@ class SupportController extends Controller
     private function validated(Request $request, ?SupportPlan $plan, bool $creating): array
     {
         $rules = [
-            'student_id' => [$creating ? 'required' : 'sometimes', 'integer', 'exists:students,id'],
+            'student_id' => [$creating ? 'required' : 'sometimes', 'integer', new TenantExists('students')],
             'type' => [$creating ? 'required' : 'sometimes', Rule::in(SupportPlan::TYPES)],
             'status' => ['sometimes', Rule::in(SupportPlan::STATUSES)],
             'started_on' => [$creating ? 'required' : 'sometimes', 'date'],
             'review_on' => 'nullable|date',
-            'owner_staff_id' => 'nullable|integer|exists:staff,id',
+            'owner_staff_id' => ['nullable', 'integer', new TenantExists('staff')],
         ];
 
         // Writing notes is the confidential permission; everyone else cannot even

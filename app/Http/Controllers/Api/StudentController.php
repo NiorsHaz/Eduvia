@@ -115,7 +115,7 @@ class StudentController extends Controller
     public function enroll(Request $request, Student $student)
     {
         $data = $request->validate([
-            'class_id' => 'required|integer|exists:classes,id',
+            'class_id' => ['required', 'integer', new TenantExists('classes')],
             'start_date' => 'required|date',
             'reason' => 'nullable|string|max:255',
         ]);

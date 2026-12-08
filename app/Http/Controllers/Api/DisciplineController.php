@@ -7,6 +7,7 @@ use App\Models\DisciplineAction;
 use App\Models\DisciplineAppeal;
 use App\Models\DisciplineCategory;
 use App\Models\DisciplineIncident;
+use App\Rules\TenantExists;
 use App\Services\DisciplineService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -100,7 +101,7 @@ class DisciplineController extends Controller
     public function storeAppeal(Request $request, DisciplineAction $action)
     {
         $data = $request->validate([
-            'lodged_by_guardian_id' => 'nullable|integer|exists:guardians,id',
+            'lodged_by_guardian_id' => ['nullable', 'integer', new TenantExists('guardians')],
             'lodged_at' => 'nullable|date',
             'grounds' => 'required|string|max:4000',
         ]);
@@ -210,14 +211,14 @@ class DisciplineController extends Controller
     private function validatedIncident(Request $request): array
     {
         return $request->validate([
-            'student_id' => 'required|integer|exists:students,id',
-            'discipline_category_id' => 'required|integer|exists:discipline_categories,id',
-            'reported_by_staff_id' => 'nullable|integer|exists:staff,id',
+            'student_id' => ['required', 'integer', new TenantExists('students')],
+            'discipline_category_id' => ['required', 'integer', new TenantExists('discipline_categories')],
+            'reported_by_staff_id' => ['nullable', 'integer', new TenantExists('staff')],
             'occurred_at' => 'required|date',
             'location' => 'nullable|string|max:80',
             'description' => 'required|string|max:4000',
             'witnesses' => 'nullable|string|max:2000',
-            'term_id' => 'nullable|integer|exists:terms,id',
+            'term_id' => ['nullable', 'integer', new TenantExists('terms')],
         ]);
     }
 

@@ -13,6 +13,7 @@ use App\Models\PromotionRuleSetLevel;
 use App\Models\RuleMetric;
 use App\Models\Setting;
 use App\Models\Term;
+use App\Rules\TenantExists;
 use App\Services\PolicyService;
 use App\Services\SettingService;
 use Illuminate\Http\Request;
@@ -63,9 +64,9 @@ class SettingsController extends Controller
             'key' => 'required|string|exists:setting_definitions,key',
             'value' => 'required',
             'scope' => 'nullable|array',
-            'scope.campus_id' => 'nullable|integer|exists:campuses,id',
-            'scope.academic_year_id' => 'nullable|integer|exists:academic_years,id',
-            'scope.level_id' => 'nullable|integer|exists:levels,id',
+            'scope.campus_id' => ['nullable', 'integer', new TenantExists('campuses')],
+            'scope.academic_year_id' => ['nullable', 'integer', new TenantExists('academic_years')],
+            'scope.level_id' => ['nullable', 'integer', new TenantExists('levels')],
         ]);
 
         try {
@@ -154,7 +155,7 @@ class SettingsController extends Controller
     public function clonePolicy(Request $request, GradingPolicy $policy)
     {
         $data = $request->validate([
-            'target_academic_year_id' => 'required|integer|exists:academic_years,id',
+            'target_academic_year_id' => ['required', 'integer', new TenantExists('academic_years')],
         ]);
 
         $copy = $this->policies->clone($policy, (int) $data['target_academic_year_id']);
@@ -179,8 +180,8 @@ class SettingsController extends Controller
         $this->policies->assertEditable($policy);
 
         $data = $request->validate([
-            'subject_id' => 'required|integer|exists:subjects,id',
-            'scale_id' => 'nullable|integer|exists:grading_scales,id',
+            'subject_id' => ['required', 'integer', new TenantExists('subjects')],
+            'scale_id' => ['nullable', 'integer', new TenantExists('grading_scales')],
             'pass_mark' => 'nullable|numeric|min:0',
             'eliminatory_mark' => 'nullable|numeric|min:0',
             'counts_in_average' => 'boolean',
@@ -222,7 +223,7 @@ class SettingsController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:120',
             'description' => 'nullable|string',
-            'level_id' => 'nullable|integer|exists:levels,id',
+            'level_id' => ['nullable', 'integer', new TenantExists('levels')],
         ]);
 
         $set = PromotionRuleSet::create([
@@ -384,9 +385,9 @@ class SettingsController extends Controller
         $required = $partial ? 'sometimes' : 'required';
 
         $rules = [
-            'academic_year_id' => $required.'|integer|exists:academic_years,id',
-            'level_id' => 'nullable|integer|exists:levels,id',
-            'scale_id' => 'nullable|integer|exists:grading_scales,id',
+            'academic_year_id' => [$required, 'integer', new TenantExists('academic_years')],
+            'level_id' => ['nullable', 'integer', new TenantExists('levels')],
+            'scale_id' => ['nullable', 'integer', new TenantExists('grading_scales')],
             'name' => 'nullable|string|max:120',
             'pass_mark' => 'numeric|min:0',
             'rounding_decimals' => 'integer|between:0,4',

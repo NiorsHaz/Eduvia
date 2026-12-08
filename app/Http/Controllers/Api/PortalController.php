@@ -7,14 +7,15 @@ use App\Models\Complaint;
 use App\Models\ConferenceBooking;
 use App\Models\ConferenceSlot;
 use App\Models\Student;
+use App\Rules\TenantExists;
 use App\Services\PortalService;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-
 /**
  * Family portal. The only student id trusted is one the service resolves from
  * the signed-in account's own verified links; every route re-checks the flag.
  */
+use Illuminate\Validation\Rule;
+
 class PortalController extends Controller
 {
     public function __construct(private readonly PortalService $portal) {}
@@ -77,7 +78,7 @@ class PortalController extends Controller
     public function bookConference(Request $request, ConferenceSlot $slot)
     {
         $data = $request->validate([
-            'student_id' => 'required|integer|exists:students,id',
+            'student_id' => ['required', 'integer', new TenantExists('students')],
             'notes' => 'nullable|string|max:1000',
         ]);
 
@@ -106,7 +107,7 @@ class PortalController extends Controller
     public function storeComplaint(Request $request)
     {
         $data = $request->validate([
-            'student_id' => 'nullable|integer|exists:students,id',
+            'student_id' => ['nullable', 'integer', new TenantExists('students')],
             'category' => ['required', Rule::in(Complaint::CATEGORIES)],
             'description' => 'required|string|max:4000',
         ]);

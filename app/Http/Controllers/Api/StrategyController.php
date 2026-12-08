@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\StrategicGoal;
 use App\Models\StrategicPlan;
+use App\Rules\TenantExists;
 use App\Services\ImprovementPlanService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -41,7 +42,7 @@ class StrategyController extends Controller
     {
         $data = $request->validate([
             'approved_on' => 'nullable|date',
-            'board_approval_document_id' => 'nullable|integer|exists:documents,id',
+            'board_approval_document_id' => ['nullable', 'integer', new TenantExists('documents')],
         ]);
 
         return $this->strategy->planPayload($this->strategy->approve($plan, $data, $request->user()));
@@ -72,7 +73,7 @@ class StrategyController extends Controller
     {
         $data = $request->validate([
             'period' => 'required|string|max:20',
-            'term_id' => 'nullable|integer|exists:terms,id',
+            'term_id' => ['nullable', 'integer', new TenantExists('terms')],
             'value' => 'required|numeric',
             'note' => 'nullable|string|max:2000',
             'recorded_on' => 'nullable|date',
@@ -112,7 +113,7 @@ class StrategyController extends Controller
             'vision' => 'nullable|string|max:2000',
             'values' => 'nullable|array',
             'values.*' => 'string|max:80',
-            'board_approval_document_id' => 'nullable|integer|exists:documents,id',
+            'board_approval_document_id' => ['nullable', 'integer', new TenantExists('documents')],
         ];
     }
 
@@ -125,7 +126,7 @@ class StrategyController extends Controller
             'metric' => [$presence, Rule::in(array_keys(ImprovementPlanService::METRICS))],
             'baseline' => 'nullable|numeric',
             'target' => [$presence, 'numeric'],
-            'owner_staff_id' => 'nullable|integer|exists:staff,id',
+            'owner_staff_id' => ['nullable', 'integer', new TenantExists('staff')],
             'due_on' => 'nullable|date',
         ];
     }

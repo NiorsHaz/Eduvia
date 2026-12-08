@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Guardian;
 use App\Models\Student;
 use App\Models\StudentGuardian;
+use App\Rules\TenantExists;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -55,7 +56,7 @@ class GuardianController extends Controller
     public function link(Request $request, Student $student)
     {
         $data = $request->validate([
-            'guardian_id' => 'required|integer|exists:guardians,id',
+            'guardian_id' => ['required', 'integer', new TenantExists('guardians')],
             'relationship' => 'required|in:mother,father,legal_guardian,grandparent,sibling,other',
             'is_primary_contact' => 'boolean',
             'is_emergency_contact' => 'boolean',

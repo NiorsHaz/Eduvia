@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\TimetableEntry;
 use App\Models\TimetableException;
+use App\Rules\TenantExists;
 use App\Services\TimetableService;
 use Illuminate\Http\Request;
 
@@ -60,8 +61,8 @@ class TimetableController extends Controller
         $data = $request->validate([
             'exception_date' => 'required|date',
             'type' => 'required|in:cancelled,substitute,room_change',
-            'substitute_staff_id' => 'required_if:type,substitute|nullable|integer|exists:staff,id',
-            'substitute_room_id' => 'required_if:type,room_change|nullable|integer|exists:rooms,id',
+            'substitute_staff_id' => ['required_if:type,substitute', 'nullable', 'integer', new TenantExists('staff')],
+            'substitute_room_id' => ['required_if:type,room_change', 'nullable', 'integer', new TenantExists('rooms')],
             'reason' => 'nullable|string',
         ]);
 
@@ -78,11 +79,11 @@ class TimetableController extends Controller
     private function validateEntry(Request $request): array
     {
         return $request->validate([
-            'academic_year_id' => 'required|integer|exists:academic_years,id',
-            'class_id' => 'required|integer|exists:classes,id',
-            'subject_id' => 'required|integer|exists:subjects,id',
-            'staff_id' => 'required|integer|exists:staff,id',
-            'room_id' => 'nullable|integer|exists:rooms,id',
+            'academic_year_id' => ['required', 'integer', new TenantExists('academic_years')],
+            'class_id' => ['required', 'integer', new TenantExists('classes')],
+            'subject_id' => ['required', 'integer', new TenantExists('subjects')],
+            'staff_id' => ['required', 'integer', new TenantExists('staff')],
+            'room_id' => ['nullable', 'integer', new TenantExists('rooms')],
             'day_of_week' => 'required|integer|between:1,7',
             'start_time' => 'required|date_format:H:i',
             'end_time' => 'required|date_format:H:i|after:start_time',
