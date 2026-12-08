@@ -72,6 +72,26 @@ class ModuleFlagsTest extends TestCase
             ->assertJsonPath('code', 'module_disabled');
     }
 
+    public function test_null_enabled_modules_means_all_enabled(): void
+    {
+        $school = School::first();
+        $school->update(['enabled_modules' => null]);
+
+        foreach (array_keys((array) config('modules.modules', [])) as $module) {
+            $this->assertTrue($school->fresh()->hasModule($module));
+        }
+    }
+
+    public function test_empty_enabled_modules_means_none_enabled(): void
+    {
+        $school = School::first();
+        $school->update(['enabled_modules' => []]);
+
+        foreach (array_keys((array) config('modules.modules', [])) as $module) {
+            $this->assertFalse($school->fresh()->hasModule($module));
+        }
+    }
+
     private function userWith(string ...$permissions): User
     {
         $user = User::factory()->create(['status' => 'active']);
