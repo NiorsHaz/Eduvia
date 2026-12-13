@@ -61,7 +61,6 @@ Route::prefix('v1')->group(function () {
         EnsureAccountIsActive::class,
         EnsurePasswordIsCurrent::class,
         SubstituteBindings::class,   // only now may an id be loaded
-        'track.module.usage',
     ])->group(function () {
         Route::get('auth/me', [AuthController::class, 'me']);
         Route::post('auth/logout', [AuthController::class, 'logout']);

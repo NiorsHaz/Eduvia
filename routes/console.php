@@ -148,8 +148,5 @@ Artisan::command('platform:admin:create {email} {--password=}', function () {
     return 0;
 })->purpose('Create or update a platform administrator account');
 
-Schedule::command('modules:cleanup')->dailyAt('02:00');
-Schedule::command('modules:usage')->dailyAt('03:00');
-
 // One daily pass: the unique reminder index makes a second run harmless.
 Schedule::command('comms:dispatch')->dailyAt('07:00');

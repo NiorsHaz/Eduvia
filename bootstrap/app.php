@@ -2,7 +2,6 @@
 
 use App\Http\Middleware\EnsureModuleEnabled;
 use App\Http\Middleware\EnsurePlatformAdmin;
-use App\Http\Middleware\TrackModuleUsage;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -31,7 +30,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'role_or_permission' => RoleOrPermissionMiddleware::class,
             'module' => EnsureModuleEnabled::class,
             'platform.admin' => EnsurePlatformAdmin::class,
-            'track.module.usage' => TrackModuleUsage::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
