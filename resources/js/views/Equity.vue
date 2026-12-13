@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="page">
     <div class="page-header">
       <div>
         <h1>{{ t('equity.title') }}</h1>
