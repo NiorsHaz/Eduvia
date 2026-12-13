@@ -30,7 +30,7 @@
           <Tab value="attendance">{{ t('portal.tabAttendance') }}</Tab>
           <Tab value="grades">{{ t('portal.tabGrades') }}</Tab>
           <Tab value="reports">{{ t('portal.tabReports') }}</Tab>
-          <Tab v-if="selectedChild.can_view_finance" value="finance">{{ t('portal.tabFinance') }}</Tab>
+          <Tab v-if="selectedChild.can_view_finance && can('finance.view')" value="finance">{{ t('portal.tabFinance') }}</Tab>
           <Tab value="meetings">{{ t('portal.tabMeetings') }}</Tab>
           <Tab value="announcements">{{ t('portal.tabAnnouncements') }}</Tab>
           <Tab value="complaints">{{ t('portal.tabComplaints') }}</Tab>
@@ -86,7 +86,7 @@
             </DataTable>
           </TabPanel>
 
-          <TabPanel v-if="selectedChild.can_view_finance" value="finance">
+          <TabPanel v-if="selectedChild.can_view_finance && can('finance.view')" value="finance">
             <div class="summary-row">
               <Tag :value="`${t('portal.outstanding')}: ${money(finance.summary.outstanding)}`" severity="warn" />
               <Tag :value="`${t('portal.overdueAmount')}: ${money(finance.summary.overdue)}`" severity="danger" />
@@ -238,6 +238,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { auth, can } from '../stores/auth';
 import Tabs from 'primevue/tabs';
 import TabList from 'primevue/tablist';
 import Tab from 'primevue/tab';

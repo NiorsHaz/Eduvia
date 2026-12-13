@@ -18,7 +18,7 @@ import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import { useToast } from 'primevue/usetoast';
 import { api, firstError } from '../api';
-import { can } from '../stores/auth';
+import { auth, can } from '../stores/auth';
 import { lookups, className } from '../stores/lookups';
 import { date, money, attendanceLabels, statusLabels, genderLabels } from '../lib/format';
 

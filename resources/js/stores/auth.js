@@ -58,8 +58,30 @@ export async function logout() {
     auth.user = null;
 }
 
+const PERMISSION_MODULE = {
+    students: 'people', guardians: 'people', staff: 'people',
+    attendance: 'attendance', timetable: 'academics',
+    activities: 'activities',
+    comms: 'comms', announcements: 'comms', conferences: 'comms',
+    compliance: 'compliance', governance: 'compliance',
+    discipline: 'discipline',
+    equity: 'equity',
+    facilities: 'facilities',
+    finance: 'finance',
+    grading: 'academics', results: 'academics', reportcards: 'academics', structure: 'academics',
+    support: 'support', services: 'support',
+    safety: 'safety',
+    strategy: 'strategy',
+    settings: 'settings', users: 'admin', audit: 'admin',
+    portal: 'portal', dashboard: 'core',
+};
+
 export function can(permission) {
     if (!auth.user) return false;
     if (auth.user.roles?.includes('super_admin')) return true;
-    return (auth.user.permissions || []).includes(permission);
+    if (!(auth.user.permissions || []).includes(permission)) return false;
+    const resource = String(permission).split('.')[0];
+    const moduleKey = PERMISSION_MODULE[resource];
+    if (moduleKey && !(auth.user.modules || []).includes(moduleKey)) return false;
+    return true;
 }
