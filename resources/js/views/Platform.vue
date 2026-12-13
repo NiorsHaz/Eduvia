@@ -10,6 +10,7 @@ const password = ref('');
 const token = ref(sessionStorage.getItem('platform_token') || '');
 const authed = ref(!!token.value);
 const schools = ref([]);
+const auditLogs = ref([]);
 const error = ref('');
 
 async function platformRequest(path, { method = 'GET', body } = {}) {
@@ -59,9 +60,20 @@ async function load() {
     error.value = '';
     try {
         schools.value = await platformRequest('/schools');
+        const auditPayload = await platformRequest('/audit-logs');
+        auditLogs.value = auditPayload.data || auditPayload;
     } catch (e) {
         error.value = e.message;
         if (e.message === 'Unauthenticated.') logout();
+    }
+}
+
+async function loadAuditLogs() {
+    try {
+        const payload = await platformRequest('/audit-logs');
+        auditLogs.value = payload.data || payload;
+    } catch (e) {
+        /* ignore */
     }
 }
 
@@ -71,6 +83,7 @@ async function toggle(school, module) {
             method: 'PUT',
             body: { enabled: module.enabled },
         });
+        loadAuditLogs();
     } catch (e) {
         module.enabled = !module.enabled;
         error.value = e.message;
@@ -81,6 +94,7 @@ async function setStatus(school, status) {
     try {
         await platformRequest(`/schools/${school.id}`, { method: 'PUT', body: { status } });
         school.status = status;
+        loadAuditLogs();
     } catch (e) {
         error.value = e.message;
     }
@@ -136,6 +150,21 @@ onMounted(() => {
                             <div class="hint">{{ module.module }}</div>
                         </div>
                         <ToggleSwitch v-model="module.enabled" @change="toggle(school, module)" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 24px">
+                <h3 style="margin-top: 0">Journal d’audit</h3>
+                <div v-if="!auditLogs.length" class="hint">Aucune action enregistrée.</div>
+                <div v-for="log in auditLogs" :key="log.id" class="setting-row">
+                    <div class="setting-copy">
+                        <div class="setting-label">{{ log.action }}</div>
+                        <div class="hint">
+                            {{ log.target_type }} #{{ log.target_id }} ·
+                            {{ log.user?.name || 'system' }} ·
+                            {{ new Date(log.created_at).toLocaleString() }}
+                        </div>
                     </div>
                 </div>
             </div>
