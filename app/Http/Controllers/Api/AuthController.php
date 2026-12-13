@@ -135,6 +135,7 @@ class AuthController extends Controller
                 'slug' => $school->slug,
             ])->values(),
             'modules' => app(TenantContext::class)->school()?->moduleList() ?? array_keys((array) config('modules.modules', [])),
+            'all_modules' => array_keys((array) config('modules.modules', [])),
             // The signed-in shell needs the school name; this saves a second request.
             'school' => SchoolProfile::identity(),
         ];

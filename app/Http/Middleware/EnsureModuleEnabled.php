@@ -15,7 +15,7 @@ class EnsureModuleEnabled
 
         if ($school && ! $school->hasModule($module)) {
             return response()->json([
-                'message' => 'This module is not enabled for your school.',
+                'message' => "The {$module} module is not enabled for your school.",
                 'code' => 'module_disabled',
             ], 403);
         }
