@@ -66,7 +66,7 @@ Route::prefix('v1')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::post('auth/password', [AuthController::class, 'changePassword']);
 
-        Route::get('dashboard', [DashboardController::class, 'index'])->middleware('permission:dashboard.view');
+        Route::get('dashboard', [DashboardController::class, 'index'])->middleware(['permission:dashboard.view', 'module:core']);
 
         // ---- Reference data (permission checked per resource) ----------
         Route::get('reference/{resource}', [ReferenceController::class, 'index']);
@@ -86,7 +86,7 @@ Route::prefix('v1')->group(function () {
             Route::post('students/{student}/enroll', [StudentController::class, 'enroll']);
             Route::post('students/import', [StudentController::class, 'import']);
         });
-        Route::post('students/{student}/health', [StudentController::class, 'health'])->middleware('permission:students.medical');
+        Route::post('students/{student}/health', [StudentController::class, 'health'])->middleware(['permission:students.medical', 'module:people']);
 
         // ---- Guardians ---------------------------------------------------
         Route::middleware(['permission:guardians.view', 'module:people'])->group(function () {
@@ -114,7 +114,7 @@ Route::prefix('v1')->group(function () {
         });
 
         // ---- Staff directory and login accounts ---------------------------
-        Route::get('staff', [StaffController::class, 'index'])->middleware('permission:staff.view');
+        Route::get('staff', [StaffController::class, 'index'])->middleware(['permission:staff.view', 'module:people']);
 
         // ---- Timetable ---------------------------------------------------
         Route::middleware(['permission:timetable.view', 'module:academics'])->group(function () {
@@ -156,7 +156,7 @@ Route::prefix('v1')->group(function () {
             Route::delete('assessments/{assessment}', [GradebookController::class, 'destroy']);
             Route::post('assessments/{assessment}/grades', [GradebookController::class, 'saveGrades']);
         });
-        Route::post('gradebook/workflow', [GradebookController::class, 'workflow'])->middleware('permission:grading.validate');
+        Route::post('gradebook/workflow', [GradebookController::class, 'workflow'])->middleware(['permission:grading.validate', 'module:academics']);
 
         // ---- Results, promotions, report cards ---------------------------
         Route::middleware(['permission:results.view', 'module:academics'])->group(function () {
@@ -231,7 +231,7 @@ Route::prefix('v1')->group(function () {
         // Counselling itself is confidential: who is being followed is not
         // visible to a plain support.view holder.
         Route::get('support/sessions', [SupportController::class, 'sessions'])
-            ->middleware('permission:support.confidential');
+            ->middleware(['permission:support.confidential', 'module:support']);
         Route::middleware(['permission:support.manage', 'module:support'])->group(function () {
             Route::post('support/plans', [SupportController::class, 'store']);
             Route::put('support/plans/{plan}', [SupportController::class, 'update']);
@@ -437,9 +437,9 @@ Route::prefix('v1')->group(function () {
             Route::post('finance/student-discounts', [FeeController::class, 'grantDiscount']);
             Route::post('expenses', [ExpenseController::class, 'store']);
         });
-        Route::post('finance/adjustments/{adjustment}/decide', [ChargeController::class, 'decideAdjustment'])->middleware('permission:finance.approve');
-        Route::post('finance/student-discounts/{studentDiscount}/decide', [FeeController::class, 'decideDiscount'])->middleware('permission:finance.approve');
-        Route::post('expenses/{expense}/decide', [ExpenseController::class, 'decide'])->middleware('permission:finance.approve');
+        Route::post('finance/adjustments/{adjustment}/decide', [ChargeController::class, 'decideAdjustment'])->middleware(['permission:finance.approve', 'module:finance']);
+        Route::post('finance/student-discounts/{studentDiscount}/decide', [FeeController::class, 'decideDiscount'])->middleware(['permission:finance.approve', 'module:finance']);
+        Route::post('expenses/{expense}/decide', [ExpenseController::class, 'decide'])->middleware(['permission:finance.approve', 'module:finance']);
 
         // ---- Users and audit ---------------------------------------------
         Route::middleware(['permission:users.manage', 'module:admin'])->group(function () {
