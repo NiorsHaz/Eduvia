@@ -54,6 +54,7 @@ const routes = [
             { path: 'audit', name: 'audit', component: () => import('./views/Audit.vue'), meta: { permission: 'audit.view' } },
         ],
     },
+    { path: '/module-disabled/:module', name: 'module-disabled', component: () => import('./views/ModuleDisabled.vue') },
     { path: '/:pathMatch(.*)*', redirect: '/' },
 ];
 
@@ -90,7 +91,7 @@ router.beforeEach(async (to) => {
 
     const moduleKey = to.meta.module || ROUTE_MODULE[to.name];
     if (moduleKey && !(auth.user?.modules || []).includes(moduleKey)) {
-        return can('portal.view') ? { name: 'portal' } : { name: 'dashboard' };
+        return { name: 'module-disabled', params: { module: moduleKey } };
     }
 
     // Load only the reference lists this screen declares (plus the year shown in the
