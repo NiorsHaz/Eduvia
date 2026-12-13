@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="page">
     <div class="page-header">
       <div>
         <h1>{{ t('equity.title') }}</h1>
@@ -15,7 +15,7 @@
 
       <TabPanels>
         <TabPanel value="report">
-          <div class="card report-toolbar">
+          <div class="card toolbar">
             <Select
               v-model="dimension"
               :options="dimensionOptions"
@@ -107,8 +107,8 @@
 
         <TabPanel value="flags">
           <div class="card">
-            <div class="report-toolbar">
-              <h2 class="flags-title">{{ t('equity.flagsTitle') }}</h2>
+            <div class="toolbar">
+              <h2>{{ t('equity.flagsTitle') }}</h2>
               <div class="grow"></div>
               <Button
                 v-if="canManage"
@@ -431,8 +431,7 @@ onMounted(async () => {
 .label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); font-weight: 700; }
 .alert { display: flex; gap: .75rem; align-items: flex-start; padding: .5rem 0; border-top: 1px solid var(--line); }
 .alert:first-of-type { border-top: 0; }
-.report-toolbar { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
-.report-toolbar h2.flags-title { margin: 0; }
+.toolbar { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .grow { flex: 1; }
 .flags-note { margin: .9rem 0 0; }
 .flag-error { margin-bottom: .9rem; }
