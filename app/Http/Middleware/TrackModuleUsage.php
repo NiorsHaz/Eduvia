@@ -25,33 +25,30 @@ class TrackModuleUsage
         }
 
         foreach ($route->gatherMiddleware() as $middleware) {
-            if (str_starts_with($middleware, 'module:')) {
-                $module = substr($middleware, 7);
-                $schoolId = $request->attributes->get('school_id') ?? optional($request->user()?->currentSchool)->id;
-
-                // Fall back to the resolved school on the request.
-                if (! $schoolId && app()->bound(TenantContext::class)) {
-                    $schoolId = app(TenantContext::class)->school()?->id;
-                }
-
-                if ($schoolId) {
-                    DB::table('module_usage')->upsert(
-                        [
-                            'school_id' => $schoolId,
-                            'module' => $module,
-                            'metric' => 'api_calls',
-                            'count' => 1,
-                            'period' => now()->toDateString(),
-                            'created_at' => now(),
-                            'updated_at' => now(),
-                        ],
-                        ['school_id', 'module', 'metric', 'period'],
-                        ['count' => DB::raw('count + 1'), 'updated_at' => now()]
-                    );
-                }
-
-                break;
+            if (! str_starts_with($middleware, 'module:')) {
+                continue;
             }
+
+            $module = substr($middleware, 7);
+            $schoolId = app(TenantContext::class)->school()?->id;
+
+            if ($schoolId) {
+                DB::table('module_usage')->upsert(
+                    [
+                        'school_id' => $schoolId,
+                        'module' => $module,
+                        'metric' => 'api_calls',
+                        'count' => 1,
+                        'period' => now()->toDateString(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ],
+                    ['school_id', 'module', 'metric', 'period'],
+                    ['count' => DB::raw('count + 1'), 'updated_at' => now()]
+                );
+            }
+
+            break;
         }
 
         return $response;

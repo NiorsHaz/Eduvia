@@ -6,7 +6,6 @@ use App\Models\School;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Schema;
 
 class ModuleCleanupCommand extends Command
 {
@@ -30,37 +29,21 @@ class ModuleCleanupCommand extends Command
             $disabled = array_diff($allModules, $enabled);
 
             foreach ($disabled as $module) {
-                $models = $config[$module] ?? [];
-
-                foreach ($models as $modelClass) {
+                foreach ($config[$module] ?? [] as $modelClass) {
                     if (! class_exists($modelClass)) {
                         continue;
                     }
 
-                    $usesSoftDeletes = in_array(SoftDeletes::class, class_uses_recursive($modelClass), true);
-
-                    if ($usesSoftDeletes) {
-                        $count = $modelClass::withoutGlobalScopes()
-                            ->where('school_id', $school->id)
-                            ->whereNull('deleted_at')
-                            ->delete();
-
-                        $this->info("  archived {$count} {$modelClass} for {$school->slug}/{$module}");
-
+                    if (! in_array(SoftDeletes::class, class_uses_recursive($modelClass), true)) {
                         continue;
                     }
 
-                    if (Schema::hasColumn((new $modelClass)->getTable(), 'status')) {
-                        $count = $modelClass::withoutGlobalScopes()
-                            ->where('school_id', $school->id)
-                            ->update(['status' => 'archived']);
+                    $count = $modelClass::withoutGlobalScopes()
+                        ->where('school_id', $school->id)
+                        ->whereNull('deleted_at')
+                        ->delete();
 
-                        $this->info("  archived {$count} {$modelClass} for {$school->slug}/{$module}");
-
-                        continue;
-                    }
-
-                    $this->line("  skip {$modelClass} (no SoftDeletes or status column)");
+                    $this->info("archived {$count} {$modelClass} for {$school->slug}/{$module}");
                 }
             }
 
