@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\PlatformAuditLog;
 use App\Models\School;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -60,6 +61,15 @@ class PlatformController extends Controller
 
         $school->update($data);
 
+        PlatformAuditLog::create([
+            'user_id' => $request->user()?->id,
+            'action' => 'school.updated',
+            'target_type' => School::class,
+            'target_id' => $school->id,
+            'metadata' => $data,
+            'ip_address' => $request->ip(),
+        ]);
+
         return $school->fresh();
     }
 
@@ -75,6 +85,23 @@ class PlatformController extends Controller
 
         $school->setModuleEnabled($module, $data['enabled']);
 
+        PlatformAuditLog::create([
+            'user_id' => $request->user()?->id,
+            'action' => 'module.toggled',
+            'target_type' => School::class,
+            'target_id' => $school->id,
+            'metadata' => ['module' => $module, 'enabled' => $data['enabled']],
+            'ip_address' => $request->ip(),
+        ]);
+
         return ['module' => $module, 'enabled' => $data['enabled']];
+    }
+
+    public function auditLogs()
+    {
+        return PlatformAuditLog::query()
+            ->with('user:id,name,email')
+            ->latest('created_at')
+            ->paginate(50);
     }
 }

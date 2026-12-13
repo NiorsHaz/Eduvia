@@ -30,6 +30,7 @@ class TenantTablesCarrySchoolIdTest extends TestCase
         'schools', 'school_groups', 'school_user', 'group_user', 'users',
         'permissions', 'roles', 'model_has_roles', 'model_has_permissions',
         'role_has_permissions', 'setting_definitions', 'rule_metrics',
+        'platform_audit_logs',
 
         // Framework
         'migrations', 'cache', 'cache_locks', 'jobs', 'job_batches',
