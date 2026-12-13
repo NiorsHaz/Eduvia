@@ -6,6 +6,7 @@ use App\Models\School;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Schema;
 
 class ModuleCleanupCommand extends Command
 {
@@ -38,22 +39,32 @@ class ModuleCleanupCommand extends Command
 
                     $usesSoftDeletes = in_array(SoftDeletes::class, class_uses_recursive($modelClass), true);
 
-                    if (! $usesSoftDeletes) {
-                        $this->line("  skip {$modelClass} (no SoftDeletes)");
+                    if ($usesSoftDeletes) {
+                        $count = $modelClass::withoutGlobalScopes()
+                            ->where('school_id', $school->id)
+                            ->whereNull('deleted_at')
+                            ->delete();
+
+                        $this->info("  archived {$count} {$modelClass} for {$school->slug}/{$module}");
 
                         continue;
                     }
 
-                    $count = $modelClass::withoutGlobalScopes()
-                        ->where('school_id', $school->id)
-                        ->whereNull('deleted_at')
-                        ->delete();
+                    if (Schema::hasColumn((new $modelClass)->getTable(), 'status')) {
+                        $count = $modelClass::withoutGlobalScopes()
+                            ->where('school_id', $school->id)
+                            ->update(['status' => 'archived']);
 
-                    $this->info("  archived {$count} {$modelClass} for {$school->slug}/{$module}");
+                        $this->info("  archived {$count} {$modelClass} for {$school->slug}/{$module}");
+
+                        continue;
+                    }
+
+                    $this->line("  skip {$modelClass} (no SoftDeletes or status column)");
                 }
             }
 
-            app(TenantContext::class)->forget();
+            app(TenantContext::class)->clear();
         }
 
         return self::SUCCESS;
