@@ -6,7 +6,7 @@ import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Password from 'primevue/password';
 import Message from 'primevue/message';
-import { login } from '../stores/auth';
+import { login, persistLocale } from '../stores/auth';
 import { resetLookups } from '../stores/lookups';
 import { school, schoolInitials, loadSchoolIdentity } from '../stores/school';
 import { firstError } from '../api';
@@ -40,6 +40,7 @@ async function submit() {
 function changeLocale(code) {
     setLocale(code);
     locale.value = code;
+    persistLocale(code);
 }
 </script>
 
@@ -54,27 +55,27 @@ function changeLocale(code) {
                 </div>
             </div>
 
-            <h1>Connexion à l’espace d’administration</h1>
-            <p class="muted">Gestion des élèves, de la scolarité et des finances.</p>
+            <h1>{{ t('login.title') }}</h1>
+            <p class="muted">{{ t('login.subtitle') }}</p>
 
             <Message v-if="error" severity="error" :closable="false" class="mb">{{ error }}</Message>
 
             <form @submit.prevent="submit" class="form">
                 <div class="field">
-                    <label>Email ou téléphone</label>
+                    <label>{{ t('login.identifier') }}</label>
                     <InputText v-model="identifier" autocomplete="username" placeholder="admin@school.mg" required />
                 </div>
                 <div class="field">
-                    <label>Mot de passe</label>
+                    <label>{{ t('login.password') }}</label>
                     <Password v-model="password" :feedback="false" toggleMask inputClass="w-full" required />
                 </div>
-                <Button type="submit" label="Se connecter" icon="pi pi-arrow-right" iconPos="right" :loading="loading" class="submit" />
+                <Button type="submit" :label="t('login.submit')" icon="pi pi-arrow-right" iconPos="right" :loading="loading" class="submit" />
             </form>
 
             <div class="login-foot">
                 <div class="demo">
-                    <div class="small muted">Comptes de démonstration — mot de passe <span class="mono">Password123!</span></div>
-                    <div class="small"><strong>admin@school.mg</strong> · directeur, enseignant, comptable et parent disponibles</div>
+                    <div class="small muted">{{ t('login.demoTitle') }} <span class="mono">Password123!</span></div>
+                    <div class="small"><strong>admin@school.mg</strong> · {{ t('login.demoBody') }}</div>
                 </div>
                 <div class="langs">
                     <button v-for="l in locales" :key="l.code" class="lang" :class="{ on: locale === l.code }" type="button" @click="changeLocale(l.code)">
@@ -86,13 +87,13 @@ function changeLocale(code) {
 
         <aside class="login-aside">
             <div class="aside-inner">
-                <div class="eyebrow">Blueprint v1.1 · 2026-2027</div>
-                <h2>Chaque règle de l’école est configurable.</h2>
-                <p>Barèmes, promotion, frais, pénalités et numérotation des reçus sont des données, pas du code. Les résultats validés conservent la politique qui les a produits.</p>
+                <div class="eyebrow">{{ t('login.asideEyebrow') }}</div>
+                <h2>{{ t('login.asideTitle') }}</h2>
+                <p>{{ t('login.asideBody') }}</p>
                 <ul>
-                    <li><i class="pi pi-check-circle"></i> Dossiers élèves, tuteurs vérifiés et inscriptions</li>
-                    <li><i class="pi pi-check-circle"></i> Notes, délibérations et bulletins versionnés</li>
-                    <li><i class="pi pi-check-circle"></i> Caisse, reçus sans rupture et reversements contrôlés</li>
+                    <li><i class="pi pi-check-circle"></i> {{ t('login.asidePoint1') }}</li>
+                    <li><i class="pi pi-check-circle"></i> {{ t('login.asidePoint2') }}</li>
+                    <li><i class="pi pi-check-circle"></i> {{ t('login.asidePoint3') }}</li>
                 </ul>
             </div>
         </aside>

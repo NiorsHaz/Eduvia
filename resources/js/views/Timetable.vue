@@ -11,6 +11,7 @@ import { useToast } from 'primevue/usetoast';
 import { api, firstError } from '../api';
 import { auth, can } from '../stores/auth';
 import { lookups, className, staffName, subjectLabel } from '../stores/lookups';
+import { localeCode } from '../lib/format';
 
 const toast = useToast();
 const dayNames = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
@@ -64,7 +65,8 @@ const byDay = computed(() => {
 
 const shortDays = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 const accents = ['#a35bd8', '#e8892b', '#3b6ef6', '#00976a', '#d92d4b', '#0f9ba8', '#c2187f', '#6b7a99'];
-const formatDate = (date, options) => date.toLocaleDateString('fr-FR', options);
+
+const formatDate = (date, options) => date.toLocaleDateString(localeCode(), options);
 
 // Colours follow the subject itself, so filtering the board never repaints a subject.
 const subjectAccents = computed(() => {

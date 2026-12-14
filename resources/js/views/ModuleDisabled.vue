@@ -1,7 +1,10 @@
 <script setup>
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import { auth } from '../stores/auth';
+
+const { t } = useI18n();
 
 const route = useRoute();
 const module = computed(() => route.params.module || 'module');
@@ -16,26 +19,26 @@ const disabledModules = computed(() => {
 
 <template>
     <div class="page" style="max-width: 640px; margin: 60px auto; text-align: center">
-        <h1>Module non disponible</h1>
+        <h1>{{ t('moduleDisabled.title') }}</h1>
         <p class="muted">
-            Le module <strong>{{ module }}</strong> n'est pas activé pour votre école.
+            {{ t('moduleDisabled.message', { module }) }}
         </p>
         <p class="muted">
-            Contactez votre administrateur ou le support pour l'activer.
+            {{ t('moduleDisabled.contact') }}
         </p>
 
         <div style="text-align: left; margin-top: 24px">
-            <h2 style="font-size: 14px">Modules actifs</h2>
+            <h2 style="font-size: 14px">{{ t('moduleDisabled.active') }}</h2>
             <ul>
                 <li v-for="m in activeModules" :key="m">{{ m }}</li>
             </ul>
-            <h2 style="font-size: 14px; margin-top: 12px">Modules désactivés</h2>
+            <h2 style="font-size: 14px; margin-top: 12px">{{ t('moduleDisabled.disabled') }}</h2>
             <ul>
                 <li v-for="m in disabledModules" :key="m">{{ m }}</li>
             </ul>
         </div>
 
-        <a href="mailto:support@eduvia.mg" class="btn">Contacter le support</a>
+        <a href="mailto:support@eduvia.mg" class="btn">{{ t('moduleDisabled.support') }}</a>
     </div>
 </template>
 

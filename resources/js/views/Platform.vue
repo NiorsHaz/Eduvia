@@ -1,10 +1,12 @@
 <script setup>
 import { onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import Button from 'primevue/button';
 import ToggleSwitch from 'primevue/toggleswitch';
 import InputText from 'primevue/inputtext';
 import Password from 'primevue/password';
 
+const { t } = useI18n();
 const email = ref('');
 const password = ref('');
 const token = ref(sessionStorage.getItem('platform_token') || '');
@@ -107,25 +109,25 @@ onMounted(() => {
 
 <template>
     <div class="page" style="max-width: 1100px; margin: 0 auto; padding: 24px">
-        <h1>Plateforme — administration globale</h1>
+        <h1>{{ t('platform.title') }}</h1>
 
         <div v-if="!authed" class="card" style="max-width: 420px">
             <div class="field">
-                <label>Email</label>
+                <label>{{ t('platform.email') }}</label>
                 <InputText v-model="email" type="email" style="width: 100%" @keyup.enter="login" />
             </div>
             <div class="field" style="margin-top: 10px">
-                <label>Mot de passe</label>
+                <label>{{ t('platform.password') }}</label>
                 <Password v-model="password" :feedback="false" toggleMask inputClass="w-full" @keyup.enter="login" />
             </div>
-            <Button label="Entrer" icon="pi pi-lock" @click="login" style="margin-top: 12px" />
+            <Button :label="t('platform.enter')" icon="pi pi-lock" @click="login" style="margin-top: 12px" />
             <p v-if="error" class="hint" style="color: #c0392b">{{ error }}</p>
         </div>
 
         <div v-else>
             <div class="flex justify-between items-center" style="margin-bottom: 16px">
-                <span class="hint">Connecté à la plateforme.</span>
-                <Button label="Quitter" icon="pi pi-sign-out" severity="secondary" text @click="logout" />
+                <span class="hint">{{ t('platform.connected') }}</span>
+                <Button :label="t('platform.logout')" icon="pi pi-sign-out" severity="secondary" text @click="logout" />
             </div>
             <p v-if="error" class="hint" style="color: #c0392b">{{ error }}</p>
 
@@ -133,7 +135,7 @@ onMounted(() => {
                 <div class="flex justify-between items-center" style="margin-bottom: 10px">
                     <div>
                         <h3 style="margin: 0">{{ school.name }}</h3>
-                        <div class="hint">{{ school.slug }} · {{ school.status }} · essai jusqu’au {{ school.trial_ends_at }}</div>
+                        <div class="hint">{{ school.slug }} · {{ school.status }} · {{ t('platform.trialUntil') }} {{ school.trial_ends_at }}</div>
                     </div>
                     <select :value="school.status" @change="setStatus(school, $event.target.value)" style="padding: 6px">
                         <option value="trial">trial</option>
@@ -155,14 +157,14 @@ onMounted(() => {
             </div>
 
             <div class="card" style="margin-top: 24px">
-                <h3 style="margin-top: 0">Journal d’audit</h3>
-                <div v-if="!auditLogs.length" class="hint">Aucune action enregistrée.</div>
+                <h3 style="margin-top: 0">{{ t('platform.audit') }}</h3>
+                <div v-if="!auditLogs.length" class="hint">{{ t('platform.noAudit') }}</div>
                 <div v-for="log in auditLogs" :key="log.id" class="setting-row">
                     <div class="setting-copy">
                         <div class="setting-label">{{ log.action }}</div>
                         <div class="hint">
                             {{ log.target_type }} #{{ log.target_id }} ·
-                            {{ log.user?.name || 'system' }} ·
+                            {{ log.user?.name || t('platform.system') }} ·
                             {{ new Date(log.created_at).toLocaleString() }}
                         </div>
                     </div>

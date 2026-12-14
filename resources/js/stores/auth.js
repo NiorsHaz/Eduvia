@@ -1,5 +1,6 @@
 import { reactive } from 'vue';
 import { api, setToken, getToken, getSelectedSchool, setSelectedSchool } from '../api';
+import { setLocale } from '../i18n';
 
 export const auth = reactive({
     user: null,
@@ -21,6 +22,7 @@ export async function fetchMe() {
     }
     try {
         auth.user = await api.get('/auth/me');
+        if (auth.user?.locale) setLocale(auth.user.locale);
         syncSelectedSchool(auth.user);
     } catch (error) {
         auth.user = null;
@@ -34,6 +36,7 @@ export async function login(identifier, password) {
     const result = await api.post('/auth/login', { identifier, password, device_name: 'web' });
     setToken(result.token);
     auth.user = result.user;
+    if (auth.user?.locale) setLocale(auth.user.locale);
     syncSelectedSchool(auth.user);
     return result.user;
 }
@@ -45,6 +48,16 @@ export async function changePassword(currentPassword, password) {
         password_confirmation: password,
     });
     return fetchMe();
+}
+
+export async function persistLocale(locale) {
+    if (!auth.user) return;
+    try {
+        await api.put('/auth/locale', { locale });
+        auth.user.locale = locale;
+    } catch (error) {
+        /* keep the local choice even if the profile update fails */
+    }
 }
 
 export async function logout() {

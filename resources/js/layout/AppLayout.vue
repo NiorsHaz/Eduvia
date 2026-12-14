@@ -8,11 +8,12 @@ import Dialog from 'primevue/dialog';
 import InputText from 'primevue/inputtext';
 import Password from 'primevue/password';
 import Message from 'primevue/message';
-import { auth, logout, can, changePassword } from '../stores/auth';
+import { auth, logout, can, changePassword, persistLocale } from '../stores/auth';
 import { resetLookups, currentYear } from '../stores/lookups';
 import { school, schoolInitials, hydrateSchool, loadSchoolIdentity } from '../stores/school';
 import { locales, setLocale } from '../i18n';
 import { firstError, getSelectedSchool, setSelectedSchool } from '../api';
+import { localeCode } from '../lib/format';
 
 const { t, locale } = useI18n();
 const router = useRouter();
@@ -86,12 +87,12 @@ async function submitPassword() {
     passwordError.value = '';
 
     if (passwordForm.value.next.length < 8) {
-        passwordError.value = 'Le nouveau mot de passe doit contenir au moins 8 caractères.';
+        passwordError.value = t('shell.passwordTooShort');
         return;
     }
 
     if (passwordForm.value.next !== passwordForm.value.confirm) {
-        passwordError.value = 'Les deux mots de passe ne correspondent pas.';
+        passwordError.value = t('shell.passwordMismatch');
         return;
     }
 
@@ -116,6 +117,7 @@ async function signOut() {
 function changeLocale(code) {
     setLocale(code);
     locale.value = code;
+    persistLocale(code);
 }
 
 function go(name) {
@@ -155,7 +157,7 @@ function go(name) {
                 <div class="year-chip">
                     <span class="dot"></span>
                     <div class="grow">
-                        <div class="year-label">Année en cours</div>
+                        <div class="year-label">{{ t('shell.yearLabel') }}</div>
                         <div class="year-name">{{ year?.name || '—' }}</div>
                     </div>
                 </div>
@@ -166,7 +168,7 @@ function go(name) {
 
         <div class="app-main">
             <header class="app-topbar">
-                <Button icon="pi pi-bars" text rounded class="menu-btn" aria-label="Menu" @click="menuOpen = !menuOpen" />
+                <Button icon="pi pi-bars" text rounded class="menu-btn" :aria-label="t('shell.menu')" @click="menuOpen = !menuOpen" />
                 <div class="crumb">
                     <span class="muted small">{{ t('appName') }}</span>
                     <i class="pi pi-angle-right small muted"></i>
@@ -174,7 +176,7 @@ function go(name) {
                 </div>
                 <div class="grow"></div>
                 <Select v-if="showSchoolSelector" v-model="selectedSchoolSlug" :options="availableSchools" optionLabel="name" optionValue="slug" size="small" class="school-select" @update:modelValue="changeSchool" />
-                <div class="top-pill">{{ new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short' }) }}</div>
+                <div class="top-pill">{{ new Date().toLocaleDateString(localeCode(), { weekday: 'short', day: '2-digit', month: 'short' }) }}</div>
                 <Select :modelValue="locale" :options="locales" optionLabel="label" optionValue="code" size="small" class="lang-select" @update:modelValue="changeLocale" />
                 <div class="top-user">
                     <div class="avatar" aria-hidden="true">{{ initials }}</div>
@@ -182,7 +184,7 @@ function go(name) {
                         <span class="user-name">{{ auth.user?.name }}</span>
                         <span class="user-role">{{ t(`roles.${roleLabel}`) }}</span>
                     </div>
-                    <Button icon="pi pi-sign-out" text rounded severity="secondary" aria-label="Déconnexion" @click="signOut" />
+                    <Button icon="pi pi-sign-out" text rounded severity="secondary" :aria-label="t('shell.signOut')" @click="signOut" />
                 </div>
             </header>
 
@@ -197,29 +199,29 @@ function go(name) {
             :closable="false"
             :closeOnEscape="false"
             :draggable="false"
-            header="Nouveau mot de passe requis"
+            :header="t('shell.changePasswordTitle')"
             :style="{ width: '460px' }"
         >
             <Message v-if="passwordError" severity="error" :closable="false" class="mb">{{ passwordError }}</Message>
             <p class="hint" style="margin-top: 0">
-                Ce compte a été créé avec un mot de passe temporaire. Choisissez un nouveau mot de passe pour continuer.
+                {{ t('shell.changePasswordIntro') }}
             </p>
             <div class="form-grid" style="grid-template-columns: 1fr">
                 <div class="field">
-                    <label>Mot de passe actuel *</label>
+                    <label>{{ t('shell.currentPassword') }} *</label>
                     <Password v-model="passwordForm.current" :feedback="false" toggleMask inputClass="w-full" />
                 </div>
                 <div class="field">
-                    <label>Nouveau mot de passe *</label>
+                    <label>{{ t('shell.newPassword') }} *</label>
                     <Password v-model="passwordForm.next" :feedback="false" toggleMask inputClass="w-full" />
                 </div>
                 <div class="field">
-                    <label>Confirmation *</label>
+                    <label>{{ t('shell.confirmPassword') }} *</label>
                     <Password v-model="passwordForm.confirm" :feedback="false" toggleMask inputClass="w-full" />
                 </div>
             </div>
             <template #footer>
-                <Button label="Changer le mot de passe" icon="pi pi-lock" :loading="passwordSaving" @click="submitPassword" />
+                <Button :label="t('shell.changePassword')" icon="pi pi-lock" :loading="passwordSaving" @click="submitPassword" />
             </template>
         </Dialog>
     </div>

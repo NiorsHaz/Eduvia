@@ -87,6 +87,17 @@ class AuthController extends Controller
         return response()->noContent();
     }
 
+    public function updateLocale(Request $request)
+    {
+        $data = $request->validate([
+            'locale' => 'required|string|in:fr,mg,en',
+        ]);
+
+        $request->user()->update(['locale' => $data['locale']]);
+
+        return response()->noContent();
+    }
+
     public function changePassword(Request $request)
     {
         $data = $request->validate([

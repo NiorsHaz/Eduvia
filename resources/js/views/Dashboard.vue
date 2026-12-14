@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import ProgressBar from 'primevue/progressbar';
 import { api, firstError } from '../api';
-import { money, number, attendanceLabels } from '../lib/format';
+import { money, number, attendanceLabels, localeCode } from '../lib/format';
 import { auth, can } from '../stores/auth';
 import { useToast } from 'primevue/usetoast';
 
@@ -13,7 +13,7 @@ const loading = ref(true);
 const toast = useToast();
 const router = useRouter();
 const canSeeFinance = computed(() => can('finance.view'));
-const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+const today = new Date().toLocaleDateString(localeCode(), { weekday: 'long', day: 'numeric', month: 'long' });
 const firstName = computed(() => (auth.user?.name || '').split(' ')[0] || '');
 const canSeeCompliance = computed(() => can('compliance.view') && !!data.value?.compliance);
 const canSeeSupport = computed(() => can('support.view') && !!data.value?.support);

@@ -1,3 +1,11 @@
+import { i18n } from '../i18n';
+
+const LOCALE_CODES = { fr: 'fr-FR', mg: 'fr-MG', en: 'en-GB' };
+
+export function localeCode() {
+    return LOCALE_CODES[i18n.global.locale.value] || 'fr-FR';
+}
+
 export function money(value) {
     const amount = Number(value || 0);
     return new Intl.NumberFormat('fr-MG', { maximumFractionDigits: 0 }).format(amount) + ' Ar';
@@ -5,17 +13,17 @@ export function money(value) {
 
 export function number(value, digits = 2) {
     if (value === null || value === undefined || value === '') return '—';
-    return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Number(value));
+    return new Intl.NumberFormat(localeCode(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Number(value));
 }
 
 export function date(value) {
     if (!value) return '—';
-    return new Date(value).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+    return new Date(value).toLocaleDateString(localeCode(), { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 export function dateTime(value) {
     if (!value) return '—';
-    return new Date(value).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return new Date(value).toLocaleString(localeCode(), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 export function percent(value) {
